@@ -866,9 +866,22 @@ function payloadProblem(p){if(!p||typeof p!=="object")return null;
   if(p.confirmation_required||p.selection_required)return p.message||p.next_step||"Publer demande une confirmation.";
   if(p.error)return typeof p.error==="string"?p.error:(p.error.message||JSON.stringify(p.error).slice(0,200));
   if(p.success===false||p.ok===false)return p.message||"Publer a refusé la publication.";return null}
+// Publer télécharge la vidéo par son lien Drive : le fichier doit être accessible « à tous ceux qui ont le lien ».
+// Drive refuse de modifier le partage d'un fichier qui appartient à un autre compte ("Sharing via permissionId is not supported"),
+// alors on regarde d'abord s'il est déjà partagé par lien, et on n'essaie de le partager que s'il ne l'est pas.
+const LINK_VIS=["UNLISTED","PUBLIC","ANYONEWITHLINK","ANYONE","ANYONECANFIND","ANYONE_WITH_LINK","ANYONE_CAN_FIND"];
+async function ensureLinkShared(s){
+  let meta=null;
+  try{meta=await call(DRIVE,"get_file_metadata",{fileId:s.fileId,excludeContentSnippets:true,includeRichMetadata:true})}catch(e){}
+  const m=meta&&(meta.file||meta);const vis=String((m&&m.visibility)||"").toUpperCase().replace(/\s/g,"");
+  if(LINK_VIS.includes(vis))return;
+  try{await call(DRIVE,"share_file",{fileId:s.fileId,permissionId:"anyoneWithLink",role:"reader"})}
+  catch(e){
+    throw {code:"tool_error",server:DRIVE,message:`« ${s.fileName||"ce fichier"} » n'est pas partagé par lien : Drive refuse de changer son partage depuis la planche. Dans Google Drive, ouvre le dossier, clic droit › Partager › Accès général : « Tous les utilisateurs disposant du lien » (Lecteur), puis renvoie.`}}
+}
 async function sendOne(s){
   const st=S.settings;
-  if(!S.shared[s.fileId]){await call(DRIVE,"share_file",{fileId:s.fileId,permissionId:"anyoneWithLink",role:"reader"});S.shared[s.fileId]=true;save()}
+  if(!S.shared[s.fileId]){await ensureLinkShared(s);S.shared[s.fileId]=true;save()}
   const img=isImage(s);const net=netOf(s);
   if(net==="twitter"){if(!st.xAccountId)throw {code:"tool_error",message:"aucun compte X choisi dans les réglages",server:PUBLER};
     const p=await call(PUBLER,"submit_publer_posts",{when:S.sendMode==="schedule"?"schedule":"draft",allow_duplicate:true,posts:[{platform:"twitter",account:st.xAccountId,caption:s.caption||defaultCap(s)||"",
