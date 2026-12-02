@@ -13,11 +13,11 @@
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
 .wrap{max-width:1280px;margin:0 auto;padding-block:24px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
-.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.top{max-width:560px;margin-left:auto;margin-right:auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
 h1{font:700 clamp(26px,4vw,36px)/1.1 Inter,sans-serif;letter-spacing:-.02em;margin:0}
 .pill{background:var(--card);border-radius:999px;padding:9px 16px;font-weight:600;white-space:nowrap;display:flex;gap:8px;align-items:center}
 .pill b{color:var(--lime)}
-.grid{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:20px;align-items:start}
+.grid{max-width:560px;margin:0 auto}
 .panel{display:grid;gap:12px}
 .box{background:var(--card);border-radius:22px;padding:18px 22px}
 .refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:18px}
@@ -45,7 +45,10 @@ textarea:focus{outline:none}
 .msg{font-size:14px;color:var(--mute);margin:0;padding:0 6px}
 .msg.err{color:var(--red)}
 .new{background:#2c3311;color:var(--lime);font-size:12px;font-weight:600;border-radius:6px;padding:2px 6px;margin-left:6px}
-.drive{background:var(--card);border-radius:22px;padding:18px}
+.dsheet{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:6;display:grid;place-items:center;padding:16px}
+.drive{background:var(--card);border-radius:22px;padding:18px;width:min(640px,100%);max-height:88vh;display:flex;flex-direction:column}
+.drive .files{max-height:none;flex:1;overflow:auto}
+.x{background:var(--card2);border:0;color:var(--ink);width:40px;height:40px;border-radius:50%;font-size:20px;cursor:pointer}
 .dhead{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:10px}
 .dhead h2{font:700 20px Inter,sans-serif;margin:0}
 .target{font-size:14px;color:var(--mute)}
@@ -67,7 +70,7 @@ textarea:focus{outline:none}
 .fm{color:var(--mute);font-size:13px;white-space:nowrap}
 .pick{background:var(--lime);color:var(--limeink);border:0;border-radius:10px;font:700 14px Inter,sans-serif;padding:0 12px;min-height:36px;cursor:pointer;white-space:nowrap}
 .empty{color:var(--mute);font-size:14px;padding:12px 8px}
-.prod{margin-top:20px;background:var(--card);border-radius:22px;padding:18px 22px}
+.prod{max-width:560px;margin:20px auto 0;background:var(--card);border-radius:22px;padding:18px 22px}
 .prod h2{font:700 20px Inter,sans-serif;margin:0 0 8px}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:15px}
@@ -99,8 +102,8 @@ button:focus-visible,select:focus-visible+.box,input:focus-visible,textarea:focu
   <div class="grid">
     <section class="panel" aria-label="Génération">
       <div class="box refs">
-        <button class="tile" id="tMem" type="button" aria-pressed="true"><span class="k">Référence (toi)</span><span class="plus">+</span><span class="v" id="vMem">Choisis un fichier dans le Drive</span></button>
-        <button class="tile" id="tSrc" type="button" aria-pressed="false"><span class="k">Inspiration</span><span class="plus">+</span><span class="v" id="vSrc">Choisis une vidéo dans le Drive</span></button>
+        <button class="tile" id="tMem" type="button" aria-pressed="true"><span class="k">Référence (toi)</span><span class="plus">+</span><span class="v" id="vMem">Toucher pour ouvrir le Drive</span></button>
+        <button class="tile" id="tSrc" type="button" aria-pressed="false"><span class="k">Inspiration</span><span class="plus">+</span><span class="v" id="vSrc">Toucher pour ouvrir le Drive</span></button>
       </div>
       <div class="box">
         <p class="lbl">Prompt</p>
@@ -120,18 +123,21 @@ button:focus-visible,select:focus-visible+.box,input:focus-visible,textarea:focu
       <p class="msg" id="msg"></p>
     </section>
 
-    <section class="drive" aria-label="Google Drive">
-      <div class="dhead"><h2>Mon Drive</h2><span class="target" id="target">Sélection pour : <b>Référence</b></span></div>
-      <div class="search"><input id="dq" type="text" placeholder="Chercher un fichier ou un dossier" aria-label="Chercher dans le Drive"><button class="sbtn" id="dqBtn" type="button">Chercher</button></div>
-      <nav class="crumbs" id="crumbs" aria-label="Chemin"></nav>
-      <ul class="files" id="files"><li class="empty">Chargement du Drive…</li></ul>
-    </section>
+
   </div>
 
   <section class="prod" aria-label="Productions">
     <h2>Mes productions</h2>
     <div class="scroll"><table class="stack"><thead><tr><th>Inspiration</th><th>Référence</th><th>Modèle</th><th>Statut</th><th>Résultat</th></tr></thead><tbody id="jobs"><tr><td colspan="5" class="empty">Chargement…</td></tr></tbody></table></div>
   </section>
+</div>
+<div class="dsheet" id="dsheet" hidden>
+<section class="drive" aria-label="Google Drive">
+      <div class="dhead"><div><h2>Mon Drive</h2><span class="target" id="target">Sélection pour : <b>Référence</b></span></div><button class="x" id="dclose" type="button" aria-label="Fermer">✕</button></div>
+      <div class="search"><input id="dq" type="text" placeholder="Chercher un fichier ou un dossier" aria-label="Chercher dans le Drive"><button class="sbtn" id="dqBtn" type="button">Chercher</button></div>
+      <nav class="crumbs" id="crumbs" aria-label="Chemin"></nav>
+      <ul class="files" id="files"><li class="empty">Chargement du Drive…</li></ul>
+    </section>
 </div>
 <div class="sheet" id="sheet" hidden><div><h3>Choisir un modèle</h3><div class="mlist" id="mlist"></div></div></div>
 
@@ -232,17 +238,20 @@ async function openFolder(){
   crumbs();$("files").innerHTML=`<li class="empty">Chargement…</li>`;
   if(!mcp){$("files").innerHTML=`<li class="empty">Drive indisponible dans cette vue.</li>`;return;}
   const id=st.path[st.path.length-1].id;
-  try{renderFiles(await listDrive(`parentId = '${qs(id)}'`));}catch(e){$("files").innerHTML=`<li class="empty">${esc(errText(e,GD))}</li>`;}}
+  try{renderFiles(await listDrive(`parentId = '${qs(id)}' and (mimeType = 'application/vnd.google-apps.folder' or mimeType contains 'image/' or mimeType contains 'video/')`));}catch(e){$("files").innerHTML=`<li class="empty">${esc(errText(e,GD))}</li>`;}}
 async function searchDrive(){
   const t=$("dq").value.trim();if(!t)return openFolder();
   $("files").innerHTML=`<li class="empty">Recherche…</li>`;
-  try{renderFiles(await listDrive(`title contains '${qs(t)}'`),true);$("crumbs").innerHTML=`<button type="button" data-crumb="${st.path.length-1}">← Retour au dossier</button>`;}
+  try{renderFiles(await listDrive(`title contains '${qs(t)}' and (mimeType = 'application/vnd.google-apps.folder' or mimeType contains 'image/' or mimeType contains 'video/')`),true);$("crumbs").innerHTML=`<button type="button" data-crumb="${st.path.length-1}">← Retour au dossier</button>`;}
   catch(e){$("files").innerHTML=`<li class="empty">${esc(errText(e,GD))}</li>`;}}
+let driveLoaded=false;
+function openDrive(){$("dsheet").hidden=false;if(!driveLoaded){driveLoaded=true;openFolder();}setTimeout(()=>{try{$("dq").focus({preventScroll:true});}catch(e){}},50);}
 function setSlot(s){st.slot=s;$("tMem").setAttribute("aria-pressed",s==="mem");$("tSrc").setAttribute("aria-pressed",s==="src");$("target").innerHTML="Sélection pour : <b>"+(s==="mem"?"Référence":"Inspiration")+"</b>";}
 function pick(id){
   const f=(st.files||[]).find(x=>x.id===id);if(!f)return;
   const ref={id:f.id,title:f.title,mimeType:f.mimeType};
-  if(st.slot==="mem"){st.mem=ref;$("vMem").textContent=f.title;setSlot("src");}else{st.src=ref;$("vSrc").textContent=f.title;}
+  if(st.slot==="mem"){st.mem=ref;$("vMem").textContent=f.title;}else{st.src=ref;$("vSrc").textContent=f.title;}
+  $("dsheet").hidden=true;
   refresh();}
 
 /* ---------- Generate & jobs ---------- */
@@ -287,7 +296,8 @@ function renderJobs(){
 /* ---------- Events ---------- */
 document.addEventListener("click",e=>{
   const b=e.target.closest("button,li[data-open]");if(!b)return;
-  if(b.id==="tMem")setSlot("mem");else if(b.id==="tSrc")setSlot("src");
+  if(b.id==="tMem"){setSlot("mem");openDrive();}else if(b.id==="tSrc"){setSlot("src");openDrive();}
+  else if(b.id==="dclose")$("dsheet").hidden=true;
   else if(b.id==="sound"){st.sound=!st.sound;refresh();}
   else if(b.id==="minus"){st.count=Math.max(1,st.count-1);refresh();}
   else if(b.id==="plus"){st.count=Math.min(4,st.count+1);refresh();}
@@ -300,7 +310,8 @@ document.addEventListener("click",e=>{
   else if(b.dataset.pick)pick(b.dataset.pick);
 });
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))$("sheet").hidden=true;});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")$("sheet").hidden=true;});
+$("dsheet").addEventListener("click",e=>{if(e.target===$("dsheet"))$("dsheet").hidden=true;});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("sheet").hidden=true;$("dsheet").hidden=true;}});
 $("dq").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchDrive();}});
 [["dur","vDur",o=>o+"s"],["ar","vAr"],["q","vQ"]].forEach(([s,v,f])=>$(s).addEventListener("change",()=>{$(v).textContent=f?f($(s).value):$(s).value;refresh();}));
 $("prompt").addEventListener("input",()=>{clearTimeout(costT);costT=setTimeout(refresh,600);});
@@ -320,7 +331,6 @@ $("prompt").addEventListener("input",()=>{clearTimeout(costT);costT=setTimeout(r
     const first=st.models.find(x=>x.id===saved)||st.models.find(x=>x.id===RECO[0])||st.models[0];
     if(first)applyModel(first);else $("modelName").textContent="Aucun modèle";
   }catch(e){$("modelName").textContent="Modèles indisponibles";msg(errText(e,HF),true);}
-  openFolder();
   if(!db){$("jobs").innerHTML=`<tr><td colspan="5" class="empty">Connecte-toi à claude.ai pour voir tes productions.</td></tr>`;return;}
   const timer=setTimeout(()=>{if($("jobs").textContent.includes("Chargement"))$("jobs").innerHTML=`<tr><td colspan="5" class="empty">Les données ne répondent pas encore.</td></tr>`;},10000);
   db.collection("sync").onSnapshot(s=>{st.sync={};s.docs.forEach(x=>{const v=x.data()||{};if(v.mediaId)st.sync[x.id]=v.mediaId;});refresh();},()=>{});
