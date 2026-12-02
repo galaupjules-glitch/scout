@@ -71,3 +71,18 @@ Ligne de commande directe : `python3 video_spoofer.py ma_video.mp4 --mode leger 
 **Application native** (recommandé) : `./build-vexa-native.sh`, puis ouvre `dist/Vexa.app` (clic droit → Ouvrir la première fois, l'app n'étant pas signée). C'est une vraie fenêtre Mac (Swift + WKWebView, `vexa-native/app/main.swift`) qui démarre et affiche son propre serveur local empaqueté — jamais d'onglet de navigateur, jamais de dépendance à internet. Chaque personne qui l'installe a sa propre vitesse, sans dépendre du réseau de qui que ce soit d'autre.
 
 Limite à garder en tête : ça change l'empreinte technique du fichier (hash, métadonnées, bitrate...), mais Instagram utilise aussi du hachage perceptuel sur l'image/le son — aucune garantie que le mode léger suffise à éviter une détection de contenu dupliqué.
+
+---
+
+# 🧬 Mémoire créatrice — swap vidéo via Higgsfield
+
+Mémoire corporelle par créatrice + remplacement de la personne d'une vidéo par une de nos créatrices.
+S'utilise en parlant à Claude (connecteur Higgsfield), workflow complet dans
+`.claude/skills/memoire-creatrice/SKILL.md`.
+
+- **Mémoire** : pour chaque créatrice, un Element « personnage » Higgsfield (jusqu'à 51 photos + 51 vidéos)
+  + un Soul Character, enrichis après chaque vidéo validée. Registre : `creatrices/registre.json`
+  (via `python3 memoire_creatrice.py voir`).
+- **Swap** : image de départ de la créatrice calée sur la pose/le cadrage de la vidéo source,
+  puis Motion Control (Kling 3.0) qui reproduit les gestes et la caméra. Décor conservé ou réadapté.
+- Uniquement des créatrices qui ont donné leur accord (`--consentement` obligatoire).
