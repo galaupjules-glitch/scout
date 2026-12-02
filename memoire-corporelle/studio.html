@@ -147,7 +147,7 @@ button:focus-visible,select:focus-visible+.box,input:focus-visible,textarea:focu
 <script>
 {
 const GD="Google Drive",HF="Higgsfield",FOLDER="0f67b69d-2270-4b4e-8a4b-4562112ca524";
-const RECO=["hf_mult_motion_control","hf_mult_motion_control_flash","seedance_2_5","magi_2","kling4_0","cinematic_studio_video_4_0"];
+const RECO=["hf_mult_motion_control_flash","hf_mult_motion_control","seedance_2_5","magi_2","kling4_0","cinematic_studio_video_4_0"];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const qs=s=>String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
@@ -177,7 +177,7 @@ function applyModel(m){
   st.model=m;$("modelName").innerHTML=esc(m.name)+(RECO.slice(0,2).includes(m.id)?'<span class="new">Remplace la personne</span>':"");
   const d=P(m,"duration");fill($("dur"),$("wDur"),$("vDur"),durOptions(m),d&&d.default!=null?d.default:7,o=>o+"s");
   fill($("ar"),$("wAr"),$("vAr"),m.aspect_ratios||[],"9:16");
-  const q=qualityParam(m);fill($("q"),$("wQ"),$("vQ"),q?(q.options||[]):[],q&&q.default);
+  const q=qualityParam(m);fill($("q"),$("wQ"),$("vQ"),q?(q.options||[]):[],q&&((q.options||[]).includes("1080p")?"1080p":q.default));
   $("sound").hidden=!audioParam(m);
   try{localStorage.setItem("msc_model",m.id);}catch(e){}
   refresh();}
