@@ -1,0 +1,273 @@
+<title>Studio Mémoire Corporelle</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, calm and precise
+   IDEA a film editing bay: memory reel + source reel spliced into a new take
+   PICTURE the studio panel itself, with the 3-step splice strip on top
+   COLOUR deep green-black ground, light ink, coral for action, mint for memory
+   TYPE Archivo 800 display + Inter text
+   LAYOUT laptop: studio left (wide), settings right; queue full width below. Phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1311);--panel:light-dark(#f2f5f3,#161d1a);--line:light-dark(#d9e0dc,#26302c);--ink:light-dark(#111614,#eaf0ec);--mute:light-dark(#56615c,#9aa8a1);--act:light-dark(#d9411f,#ff6242);--mem:light-dark(#1d7a60,#74d3b6);--warn:light-dark(#9a5b00,#f2b450)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1340px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font:800 clamp(32px,5vw,48px)/1.05 Archivo,sans-serif;letter-spacing:-.02em;margin:0}
+h2{font:700 22px/1.2 Archivo,sans-serif;margin:0 0 12px}
+h3{font:600 16px/1.3 Inter,sans-serif;margin:0 0 8px}
+.sub{color:var(--mute);margin:6px 0 0;max-width:60ch}
+.pill{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:600;white-space:nowrap}
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:24px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.strip div{padding:14px 16px;border-right:1px solid var(--line);position:relative}
+.strip div:last-child{border-right:0}
+.strip b{display:block;font:700 18px/1.2 Archivo,sans-serif}
+.strip span{color:var(--mute);font-size:14px}
+.strip .m{background:color-mix(in srgb,var(--mem) 14%,transparent)}
+.strip .r{background:color-mix(in srgb,var(--act) 12%,transparent)}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card+.card{margin-top:16px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+select,input[type=text]{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1 1 180px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+button.go{background:var(--act);border-color:var(--act);color:#fff}
+button.go:disabled{opacity:.45;cursor:not-allowed}
+button.sm{min-height:34px;padding:0 10px;font-size:14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;flex:1}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.name{font-weight:600;overflow-wrap:anywhere}
+.meta{color:var(--mute);font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--mem)}
+.dot.s{background:var(--act)}
+.vids{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 12px;background:var(--bg)}
+.vids label{display:flex;gap:10px;align-items:center;font-weight:500;margin:0;padding:8px 0;border-top:1px solid var(--line)}
+.vids label:first-child{border-top:0}
+.vids input{width:18px;height:18px;accent-color:var(--act)}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+.err{color:var(--act);font-size:14px;margin:8px 0 0}
+.empty{color:var(--mute);font-size:14px;padding:8px 0}
+.results{margin-top:8px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;color:var(--mute);font-weight:600;font-size:13px;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.st{font-weight:600;white-space:nowrap}
+.st.en_attente{color:var(--warn)}.st.en_cours{color:var(--mem)}.st.termine{color:var(--mem)}.st.erreur{color:var(--act)}
+a{color:var(--act)}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.strip{grid-template-columns:minmax(0,1fr)}.strip div{border-right:0;border-bottom:1px solid var(--line)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 0}.stack td::before{content:attr(data-l);color:var(--mute)}}
+</style>
+
+<div class="band">
+  <header>
+    <div>
+      <h1>Studio Mémoire Corporelle</h1>
+      <p class="sub">Choisis une mémoire et des vidéos d'inspiration sur ton Drive : tu y apparais à la place de la personne, avec un décor légèrement différent.</p>
+    </div>
+    <div class="pill" id="credits">Crédits Higgsfield : …</div>
+  </header>
+  <div class="strip" aria-label="Fonctionnement">
+    <div class="m"><b>1. Mémoire</b><span>Dossier Drive de photos et vidéos de la personne</span></div>
+    <div><b>2. Vidéo à reproduire</b><span>Gestes, rythme et caméra repris tels quels</span></div>
+    <div class="r"><b>3. Nouvelle prise</b><span>La personne de la mémoire, décor ajusté, rendu naturel</span></div>
+  </div>
+</div>
+
+<div class="band grid" style="padding-top:0">
+  <section class="card" aria-labelledby="t-studio">
+    <h2 id="t-studio">Studio</h2>
+    <label for="selMem">Mémoire corporelle</label>
+    <select id="selMem"><option value="">Ajoute d'abord une mémoire dans Paramètres</option></select>
+    <p class="meta" id="memInfo"></p>
+    <label for="selSrc">Dossier de vidéos à reproduire</label>
+    <select id="selSrc"><option value="">Ajoute d'abord un dossier dans Paramètres</option></select>
+    <label>Vidéos à transformer</label>
+    <div class="vids" id="vids"><div class="empty">Choisis un dossier de vidéos.</div></div>
+    <div class="row" style="margin-top:8px"><button class="sm" id="allBtn" type="button">Tout cocher</button><span class="meta" id="selCount">0 sélectionnée</span></div>
+    <label>Décor</label>
+    <div class="seg" id="segDecor" role="group" aria-label="Décor">
+      <button type="button" data-v="identique" aria-pressed="false">Identique</button>
+      <button type="button" data-v="leger" aria-pressed="true">Léger changement</button>
+      <button type="button" data-v="nouveau" aria-pressed="false">Nouveau décor</button>
+    </div>
+    <label>Qualité</label>
+    <div class="seg" id="segRes" role="group" aria-label="Qualité">
+      <button type="button" data-v="720p" aria-pressed="true">720p</button>
+      <button type="button" data-v="1080p" aria-pressed="false">1080p</button>
+    </div>
+    <div class="row" style="margin-top:18px"><button class="go" id="launch" type="button" disabled>Ajouter à la file de production</button></div>
+    <p class="note">La file est traitée par Claude : écris « lance la file » dans la conversation. Il transfère les fichiers du Drive vers Higgsfield et génère chaque vidéo.</p>
+    <p class="err" id="studioErr" hidden></p>
+  </section>
+
+  <aside>
+    <section class="card" aria-labelledby="t-mem">
+      <h2 id="t-mem">Paramètres</h2>
+      <h3>Dossiers mémoire</h3>
+      <ul class="list" id="memList"></ul>
+      <div class="row" style="margin-top:8px"><input type="text" id="qMem" placeholder="Nom du dossier Drive" aria-label="Chercher un dossier mémoire"><button type="button" id="bMem">Chercher</button></div>
+      <ul class="list results" id="rMem"></ul>
+    </section>
+    <section class="card" aria-labelledby="t-src">
+      <h3 id="t-src">Dossiers de vidéos à reproduire</h3>
+      <ul class="list" id="srcList"></ul>
+      <div class="row" style="margin-top:8px"><input type="text" id="qSrc" placeholder="Nom du dossier Drive" aria-label="Chercher un dossier de vidéos"><button type="button" id="bSrc">Chercher</button></div>
+      <ul class="list results" id="rSrc"></ul>
+    </section>
+  </aside>
+</div>
+
+<div class="band" style="padding-top:0">
+  <section class="card" aria-labelledby="t-q">
+    <h2 id="t-q">File de production</h2>
+    <div class="scroll"><table class="stack"><thead><tr><th>Vidéo source</th><th>Mémoire</th><th>Décor</th><th>Statut</th><th>Résultat</th></tr></thead><tbody id="jobs"><tr><td colspan="5" class="empty">Chargement…</td></tr></tbody></table></div>
+  </section>
+</div>
+
+<script>
+{
+const GD="Google Drive",HF="Higgsfield";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const st={mems:[],srcs:[],vids:[],picked:new Set(),decor:"leger",res:"720p"};
+let mcp=null,db=null;
+const LABEL={en_attente:"En attente",en_cours:"En cours",termine:"Terminé",erreur:"Erreur"};
+const DECOR={identique:"Identique",leger:"Léger",nouveau:"Nouveau"};
+
+function errText(e,server){
+  const c=e&&e.code;
+  if(c==="server_not_connected")return "Ajoute le connecteur "+server+" dans claude.ai, Réglages, Connecteurs.";
+  if(c==="needs_reauth")return "Reconnecte "+server+" dans claude.ai, Réglages, Connecteurs.";
+  if(c==="not_in_manifest"||c==="approval_required")return "Accès à "+server+" non autorisé pour cette page. Autorise-le dans le menu Permissions de l'artifact.";
+  if(c==="selection_required")return "Choisis quel compte "+server+" utiliser (invite claude.ai).";
+  if(c==="server_unavailable")return server+" ne répond pas pour l'instant. Réessaie dans un moment.";
+  return (server+" : "+((e&&e.message)||"erreur inconnue")).slice(0,240);
+}
+
+async function drive(query,pageSize){
+  const r=await mcp.callTool(GD,"search_files",{query,pageSize:pageSize||50,excludeContentSnippets:true});
+  const p=r.payload||{};return Array.isArray(p.files)?p.files:[];
+}
+const q=s=>String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+
+function renderSettings(){
+  const row=(x,kind)=>`<li><span class="dot ${kind==="src"?"s":""}"></span><span style="flex:1"><span class="name">${esc(x.nom)}</span><br><span class="meta">${esc(x.chemin||"Drive")}</span></span><button class="sm" data-del="${esc(kind)}" data-id="${esc(x.id)}" type="button">Retirer</button></li>`;
+  $("memList").innerHTML=st.mems.length?st.mems.map(x=>row(x,"mem")).join(""):`<li class="empty">Aucune mémoire. Cherche un dossier ci-dessous.</li>`;
+  $("srcList").innerHTML=st.srcs.length?st.srcs.map(x=>row(x,"src")).join(""):`<li class="empty">Aucun dossier. Cherche un dossier ci-dessous.</li>`;
+  const sel=(el,arr,empty)=>{const v=el.value;el.innerHTML=arr.length?`<option value="">Choisir…</option>`+arr.map(x=>`<option value="${esc(x.id)}">${esc(x.nom)}</option>`).join(""):`<option value="">${esc(empty)}</option>`;if(arr.some(x=>x.id===v))el.value=v;};
+  sel($("selMem"),st.mems,"Ajoute d'abord une mémoire dans Paramètres");
+  sel($("selSrc"),st.srcs,"Ajoute d'abord un dossier dans Paramètres");
+  updateLaunch();
+}
+
+async function search(kind){
+  const inp=$(kind==="mem"?"qMem":"qSrc"),out=$(kind==="mem"?"rMem":"rSrc");
+  const term=inp.value.trim();if(!term){out.innerHTML=`<li class="empty">Tape une partie du nom du dossier.</li>`;return;}
+  if(!mcp){out.innerHTML=`<li class="empty">Connexion au Drive indisponible dans cette vue.</li>`;return;}
+  out.innerHTML=`<li class="empty">Recherche…</li>`;
+  try{
+    const f=await drive(`mimeType = 'application/vnd.google-apps.folder' and title contains '${q(term)}'`,20);
+    out.innerHTML=f.length?f.map(x=>`<li><span style="flex:1"><span class="name">${esc(x.title)}</span><br><span class="meta">Modifié le ${esc((x.modifiedTime||"").slice(0,10))}</span></span><button class="sm" type="button" data-add="${esc(kind)}" data-id="${esc(x.id)}" data-nom="${esc(x.title)}">Ajouter</button></li>`).join(""):`<li class="empty">Aucun dossier trouvé.</li>`;
+  }catch(e){out.innerHTML=`<li class="err">${esc(errText(e,GD))}</li>`;}
+}
+
+async function addFolder(kind,id,nom){
+  if(!db)return;
+  const col=kind==="mem"?"memoires":"sources";
+  try{await db.collection(col).doc(id).set({nom,driveFolderId:id,ajouteLe:new Date().toISOString()});
+    $(kind==="mem"?"rMem":"rSrc").innerHTML="";$(kind==="mem"?"qMem":"qSrc").value="";}
+  catch(e){showErr("Enregistrement impossible : "+(e.message||e.code));}
+}
+
+async function memInfo(){
+  const id=$("selMem").value;$("memInfo").textContent="";
+  if(!id||!mcp)return;
+  try{const f=await drive(`'${q(id)}' in ancestors and (mimeType contains 'image/' or mimeType contains 'video/')`,100);
+    const im=f.filter(x=>String(x.mimeType).startsWith("image/")).length,vi=f.length-im;
+    $("memInfo").textContent=`${im} photo${im>1?"s":""} et ${vi} vidéo${vi>1?"s":""} dans cette mémoire`+(f.length<5?". Ajoute plus de médias, sous plusieurs angles, pour une ressemblance fidèle.":".");
+  }catch(e){$("memInfo").textContent=errText(e,GD);}
+}
+
+async function loadVids(){
+  const id=$("selSrc").value;st.picked.clear();st.vids=[];
+  const box=$("vids");
+  if(!id){box.innerHTML=`<div class="empty">Choisis un dossier de vidéos.</div>`;updateLaunch();return;}
+  box.innerHTML=`<div class="empty">Lecture du dossier…</div>`;
+  try{st.vids=await drive(`'${q(id)}' in ancestors and mimeType contains 'video/'`,100);
+    box.innerHTML=st.vids.length?st.vids.map(v=>`<label><input type="checkbox" data-v="${esc(v.id)}"><span style="flex:1"><span class="name">${esc(v.title)}</span><br><span class="meta">${v.fileSize?esc((v.fileSize/1048576).toFixed(1))+" Mo":""}</span></span></label>`).join(""):`<div class="empty">Aucune vidéo dans ce dossier.</div>`;
+  }catch(e){box.innerHTML=`<div class="err">${esc(errText(e,GD))}</div>`;}
+  updateLaunch();
+}
+
+function updateLaunch(){
+  const n=st.picked.size;$("selCount").textContent=n+(n>1?" sélectionnées":" sélectionnée");
+  $("launch").disabled=!(db&&n&&$("selMem").value);
+}
+function showErr(t){const e=$("studioErr");e.textContent=t;e.hidden=!t;}
+
+async function launch(){
+  const m=st.mems.find(x=>x.id===$("selMem").value),s=st.srcs.find(x=>x.id===$("selSrc").value);
+  if(!m||!s||!st.picked.size)return;
+  $("launch").disabled=true;showErr("");
+  try{
+    for(const v of st.vids.filter(v=>st.picked.has(v.id))){
+      await db.collection("jobs").add({memoireId:m.id,memoireNom:m.nom,sourceDossierId:s.id,sourceDossierNom:s.nom,fichierId:v.id,fichierNom:v.title||"",decor:st.decor,resolution:st.res,statut:"en_attente",resultatUrl:"",note:"",creeLe:new Date().toISOString()});
+    }
+    st.picked.clear();document.querySelectorAll("#vids input").forEach(i=>i.checked=false);
+  }catch(e){showErr(e.code==="quota_exceeded"?"La file est pleine : supprime d'anciens éléments.":"Ajout impossible : "+(e.message||e.code));}
+  updateLaunch();
+}
+
+function renderJobs(docs){
+  const tb=$("jobs");
+  if(!docs.length){tb.innerHTML=`<tr><td colspan="5" class="empty">Rien dans la file. Sélectionne des vidéos dans le Studio.</td></tr>`;return;}
+  tb.innerHTML=docs.map(d=>{const j=d.data()||{};const s=String(j.statut||"en_attente");
+    const res=/^https:\/\//.test(j.resultatUrl||"")?`<a href="${esc(j.resultatUrl)}" target="_blank" rel="noopener">Voir la vidéo</a>`:`<span class="meta">${esc(j.note||"—")}</span>`;
+    return `<tr><td data-l="Source"><span class="name">${esc(j.fichierNom)}</span><br><span class="meta">${esc(j.sourceDossierNom)}</span></td><td data-l="Mémoire">${esc(j.memoireNom)}</td><td data-l="Décor">${esc(DECOR[j.decor]||j.decor)} · ${esc(j.resolution)}</td><td data-l="Statut"><span class="st ${esc(s)}">${esc(LABEL[s]||s)}</span></td><td data-l="Résultat">${res}</td></tr>`;}).join("");
+}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="bMem")search("mem");else if(b.id==="bSrc")search("src");
+  else if(b.id==="launch")launch();
+  else if(b.id==="allBtn"){const all=st.picked.size<st.vids.length;st.picked.clear();document.querySelectorAll("#vids input").forEach(i=>{i.checked=all;if(all)st.picked.add(i.dataset.v);});updateLaunch();}
+  else if(b.dataset.add)addFolder(b.dataset.add,b.dataset.id,b.dataset.nom);
+  else if(b.dataset.del&&db)db.collection(b.dataset.del==="mem"?"memoires":"sources").doc(b.dataset.id).delete().catch(()=>{});
+  else if(b.parentElement.classList.contains("seg")){[...b.parentElement.children].forEach(x=>x.setAttribute("aria-pressed",x===b));if(b.parentElement.id==="segDecor")st.decor=b.dataset.v;else st.res=b.dataset.v;}
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="selMem"){memInfo();updateLaunch();}
+  else if(t.id==="selSrc")loadVids();
+  else if(t.dataset&&t.dataset.v&&t.type==="checkbox"){t.checked?st.picked.add(t.dataset.v):st.picked.delete(t.dataset.v);updateLaunch();}
+});
+["qMem","qSrc"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();search(id==="qMem"?"mem":"src");}}));
+
+(async()=>{
+  const [m,d]=await Promise.all([claude.use("mcp").catch(()=>null),claude.use("db").catch(()=>null)]);
+  mcp=m;db=d;
+  if(mcp){mcp.watchTool(HF,"balance",null,ev=>{
+    if(ev.type==="data"){const p=ev.result.payload||{};$("credits").textContent="Crédits Higgsfield : "+(typeof p.credits==="number"?p.credits.toLocaleString("fr-FR"):"?");}
+    else $("credits").textContent=ev.error.code==="server_not_connected"||ev.error.code==="needs_reauth"?"Higgsfield non connecté":"Crédits indisponibles";
+  },{refetchInterval:120000});}
+  else $("credits").textContent="Crédits indisponibles ici";
+  if(!db){$("jobs").innerHTML=`<tr><td colspan="5" class="empty">Connecte-toi à claude.ai pour voir et enregistrer la file.</td></tr>`;return;}
+  const timer=setTimeout(()=>{if($("jobs").textContent.includes("Chargement"))$("jobs").innerHTML=`<tr><td colspan="5" class="empty">Les données ne répondent pas encore.</td></tr>`;},10000);
+  const toList=s=>s.docs.map(x=>({id:x.id,...x.data()}));
+  db.collection("memoires").onSnapshot(s=>{st.mems=toList(s);renderSettings();},e=>showErr("Paramètres indisponibles : "+e.code));
+  db.collection("sources").onSnapshot(s=>{st.srcs=toList(s);renderSettings();},e=>showErr("Paramètres indisponibles : "+e.code));
+  db.collection("jobs").orderBy("creeLe","desc").limit(200).onSnapshot(s=>{clearTimeout(timer);renderJobs(s.docs);},e=>{clearTimeout(timer);$("jobs").innerHTML=`<tr><td colspan="5" class="err">File indisponible (${esc(e.code)}).</td></tr>`;});
+})();
+}
+</script>
