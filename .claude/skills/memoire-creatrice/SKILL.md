@@ -72,6 +72,30 @@ grossit à chaque vidéo, et un registre qui dit quoi utiliser.
 5. `memoire_creatrice.py swap "<Nom>" --source <id> --image-depart <id> --resultat <job_id> --scene <image|video>`.
 6. Demander le verdict → `memoire_creatrice.py verdict "<Nom>" <job_id> ok|rejet --note "<pourquoi>"`.
 
+## B2. Nouvelle vidéo sans vidéo source (« elle n'a rien à tourner »)
+
+Quand l'utilisateur décrit une vidéo à faire (« Léa qui marche dans une rue
+de Miami, 8 s, 9:16 ») sans vidéo de référence :
+
+1. Lire la fiche ; choisir dans sa banque 3-8 photos les plus proches du
+   plan voulu (cadrage, tenue) et jusqu'à 3 de ses **propres** vidéos dont
+   le mouvement ressemble (marche, danse, gestes) : c'est sa gestuelle à elle.
+2. `generate_video` model `seedance_2_0`, `aspect_ratio` 9:16,
+   `resolution` 1080p, `mode` std, prompt = « <<<element_id>>> … » + notes
+   `corps` de la fiche, `medias` : photos en `image_references`, ses vidéos
+   en `video_references` (2-15 s chacune). Option : une image de départ
+   générée d'abord (comme B.3) en `start_image` pour verrouiller le visage.
+3. Coût d'abord, accord, génération, puis B.5-B.6 et C comme pour un swap
+   (`--source prompt`).
+
+## Utilisation directe dans l'interface higgsfield.ai
+
+L'Element de chaque créatrice vit dans son compte Higgsfield (bibliothèque
+Elements). Sur le site, elle s'appelle avec `@<handle>` dans le prompt des
+modèles compatibles (Seedance 2.0, Kling 3.0 avec image de départ, Cinema
+Studio, Nano Banana Pro…). Toute la mémoire enrichie ici est donc utilisable
+directement depuis l'interface Higgsfield, sans passer par Claude.
+
 ## C. Enrichir la mémoire après chaque vidéo validée
 
 C'est ici que la mémoire se construit à force de vidéos :
