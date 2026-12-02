@@ -102,12 +102,13 @@ button:focus-visible,select:focus-visible+.box,input:focus-visible,textarea:focu
   <div class="grid">
     <section class="panel" aria-label="Génération">
       <div class="box refs">
-        <button class="tile" id="tMem" type="button" aria-pressed="true"><span class="k">Référence (toi)</span><span class="plus">+</span><span class="v" id="vMem">Toucher pour ouvrir le Drive</span></button>
-        <button class="tile" id="tSrc" type="button" aria-pressed="false"><span class="k">Inspiration</span><span class="plus">+</span><span class="v" id="vSrc">Toucher pour ouvrir le Drive</span></button>
+        <button class="tile" id="tMem" type="button" aria-pressed="true"><span class="k">Mémoire (toi)</span><span class="plus">+</span><span class="v" id="vMem">Toucher pour choisir ton dossier mémoire</span><span class="tag" id="memTag"></span></button>
+        <button class="tile" id="tSrc" type="button" aria-pressed="false"><span class="k">Inspiration</span><span class="plus">+</span><span class="v" id="vSrc">Toucher pour choisir la vidéo</span><span class="tag" id="srcTag"></span></button>
       </div>
+      <details class="box" id="ficheBox" hidden><summary class="lbl" style="cursor:pointer">Fiche physique analysée par l'IA</summary><p id="fiche" style="margin:8px 0 0;white-space:pre-wrap;font-size:15px"></p></details>
       <div class="box">
         <p class="lbl">Prompt</p>
-        <textarea id="prompt">Remplace la personne de la vidéo d'inspiration par la personne de la référence. Garde exactement ses gestes, son rythme et les mouvements de caméra. Change légèrement le décor tout en restant naturel et réaliste. Conserve la qualité de la vidéo originale : résolution, netteté et fréquence d'images.</textarea>
+        <textarea id="prompt">Remplace la personne de la vidéo d'inspiration par la personne de la mémoire (visage, morphologie, peau, cheveux identiques). Garde exactement ses gestes, son rythme et les mouvements de caméra. Change légèrement le décor tout en restant naturel et réaliste. Conserve la qualité de la vidéo originale : résolution, netteté et fréquence d'images.</textarea>
         <button class="chip" id="sound" type="button" aria-pressed="true">🔊 On</button>
       </div>
       <button class="box sel" id="modelBtn" type="button" style="border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center">
@@ -135,7 +136,9 @@ button:focus-visible,select:focus-visible+.box,input:focus-visible,textarea:focu
 <section class="drive" aria-label="Google Drive">
       <div class="dhead"><div><h2>Mon Drive</h2><span class="target" id="target">Sélection pour : <b>Référence</b></span></div><button class="x" id="dclose" type="button" aria-label="Fermer">✕</button></div>
       <div class="search"><input id="dq" type="text" placeholder="Chercher un fichier ou un dossier" aria-label="Chercher dans le Drive"><button class="sbtn" id="dqBtn" type="button">Chercher</button></div>
+      <ul class="files" id="memsKnown" style="margin-bottom:8px"></ul>
       <nav class="crumbs" id="crumbs" aria-label="Chemin"></nav>
+      <div id="useFolder" hidden style="margin-bottom:8px"><button class="pick" id="useBtn" type="button" style="width:100%;min-height:44px">Utiliser ce dossier comme mémoire</button></div>
       <ul class="files" id="files"><li class="empty">Chargement du Drive…</li></ul>
     </section>
 </div>
@@ -148,7 +151,7 @@ const RECO=["hf_mult_motion_control","hf_mult_motion_control_flash","seedance_2_
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const qs=s=>String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
-const st={models:[],model:null,count:1,sound:true,slot:"mem",mem:null,src:null,path:[{id:"root",title:"Mon Drive"}],sync:{},jobs:[]};
+const st={mems:{},memId:"",models:[],model:null,count:1,sound:true,slot:"mem",mem:null,src:null,path:[{id:"root",title:"Mon Drive"}],sync:{},jobs:[]};
 let mcp=null,db=null,costT=0,pollT=0;
 const LABEL={transfert:"Transfert en attente",en_cours:"En cours",termine:"Terminé",erreur:"Erreur"};
 
@@ -184,6 +187,14 @@ function openSheet(){
   $("sheet").hidden=false;}
 
 /* ---------- Params & cost ---------- */
+const memOf=()=>st.mems[st.memId]||null;
+function memMedias(m){
+  const me=memOf();if(!me||!Array.isArray(me.refs))return [];
+  const r=roles(m),gj=m.id.startsWith("hf_mult_");
+  const role=gj?"image":["image_references","start_image","image","ref_image"].find(x=>r.includes(x));
+  if(!role)return [];
+  const imgs=me.refs.filter(x=>x&&x.mediaId&&x.type!=="video");
+  return (role==="start_image"||role==="image"?imgs.slice(0,1):imgs.slice(0,gj?4:3)).map(x=>({role,value:x.mediaId}));}
 function mediaFor(m,ref,kind){
   const r=roles(m),gj=m.id.startsWith("hf_mult_");
   if(!ref)return null;const isVid=String(ref.mimeType||"").startsWith("video/");
@@ -200,18 +211,19 @@ function buildParams(withMedia){
   const q=qualityParam(m);if(q&&!$("wQ").hidden)p[q.name]=$("q").value;
   const a=audioParam(m);if(a)p[a.name]=a.type==="bool"?st.sound:(st.sound?"on":"off");
   const mode=P(m,"mode");
-  if(mode&&mode.options&&(st.mem||st.src)){if(mode.options.includes("omni_reference"))p.mode="omni_reference";else if(mode.options.includes("reference-to-video"))p.mode="reference-to-video";}
-  if(withMedia){p.medias=[];for(const [ref,k] of [[st.mem,"mem"],[st.src,"src"]]){if(!ref)continue;const x=mediaFor(m,ref,k);const id=st.sync[ref.id];if(x&&x.role&&id)p.medias.push({role:x.role,value:id});}if(!p.medias.length)delete p.medias;}
+  if(mode&&mode.options&&(st.memId||st.src)){if(mode.options.includes("omni_reference"))p.mode="omni_reference";else if(mode.options.includes("reference-to-video"))p.mode="reference-to-video";}
+  const me=memOf();if(me&&me.fiche)p.prompt=(p.prompt+"\n\nApparence exacte de la personne à reproduire : "+String(me.fiche)).slice(0,3800);
+  if(withMedia){p.medias=memMedias(m);if(st.src){const x=mediaFor(m,st.src,"src"),id=st.sync[st.src.id];if(x&&x.role&&id)p.medias.push({role:x.role,value:id});}if(!p.medias.length)delete p.medias;}
   return p;}
 function refresh(){
   const m=st.model;$("vCount").textContent=st.count+(st.count>1?" generations":" generation");
   $("sound").textContent=st.sound?"🔊 On":"🔇 Off";$("sound").setAttribute("aria-pressed",st.sound);
   let warn="";
-  if(m){const a=mediaFor(m,st.mem,"mem"),b=mediaFor(m,st.src,"src");
-    if(a&&!a.role)warn="Ce modèle n'accepte pas ce type de fichier comme référence.";
+  if(m){const b=mediaFor(m,st.src,"src");
     if(b&&!b.role)warn="Ce modèle ne peut pas reprendre une vidéo d'inspiration. Choisis Genjutsu, Seedance 2.5 ou Kling 4.0.";}
   msg(warn,!!warn);
-  $("gen").disabled=!(m&&mcp&&db&&(st.mem||st.src)&&!warn);
+  $("gen").disabled=!(m&&mcp&&db&&st.memId&&st.src&&!warn);
+  renderMem();
   clearTimeout(costT);costT=setTimeout(quote,350);}
 async function quote(){
   if(!mcp||!st.model)return;const p=buildParams(true);delete p.folder_id;
@@ -220,6 +232,19 @@ async function quote(){
     const c=r.payload&&r.payload.cost;$("cost").textContent="✦ "+(c&&typeof c.credits==="number"?c.credits.toLocaleString("fr-FR"):"au lancement");}
   catch(e){$("cost").textContent="✦ —";}}
 
+function renderMem(){
+  const me=memOf();
+  $("vMem").textContent=me?me.nom:"Toucher pour choisir ton dossier mémoire";
+  $("memTag").textContent=!me?"":me.statut==="prete"?"Mémoire prête · "+(me.nbMedias||0)+" médias analysés":me.statut==="erreur"?"Erreur d'analyse : "+String(me.note||""):"Analyse en attente : écris « lance la file » à Claude";
+  $("ficheBox").hidden=!(me&&me.fiche);$("fiche").textContent=me&&me.fiche?me.fiche:"";
+  $("srcTag").textContent=st.src?(st.sync[st.src.id]?"Déjà sur Higgsfield":"Sera transférée au lancement"):"";
+  const list=Object.values(st.mems);
+  $("memsKnown").innerHTML=st.slot==="mem"&&list.length?list.map(x=>`<li class="open" data-mem="${esc(x.id)}"><span class="ic i">MEM</span><span class="fn">${esc(x.nom)}</span><span class="fm">${esc(x.statut==="prete"?"Prête":"En attente")}</span></li>`).join(""):"";}
+async function chooseMemory(id,nom){
+  st.memId=id;$("dsheet").hidden=true;
+  try{localStorage.setItem("msc_mem",id);}catch(e){}
+  if(!st.mems[id]&&db){try{await db.collection("memoires").doc(id).set({nom,driveFolderId:id,statut:"a_analyser",refs:[],fiche:"",nbMedias:0,note:"",creeLe:new Date().toISOString()});}catch(e){msg("Enregistrement de la mémoire impossible : "+(e.message||e.code),true);}}
+  refresh();}
 /* ---------- Drive ---------- */
 async function listDrive(query){
   const r=await mcp.callTool(GD,"search_files",{query,pageSize:100,excludeContentSnippets:true,orderBy:"modifiedTime desc"});
@@ -232,12 +257,13 @@ function renderFiles(files,searchMode){
   $("files").innerHTML=list.length?list.map(f=>{
     const fo=isFolder(f),v=String(f.mimeType).startsWith("video/");
     const size=f.fileSize?(f.fileSize/1048576).toFixed(1)+" Mo":"";
-    return `<li class="${fo?"open":""}" ${fo?`data-open="${esc(f.id)}" data-title="${esc(f.title)}"`:""}><span class="ic ${fo?"f":v?"v":"i"}">${fo?"DIR":v?"VID":"IMG"}</span><span class="fn">${esc(f.title)}</span><span class="fm">${esc(size||(f.modifiedTime||"").slice(0,10))}</span>${fo?"":`<button class="pick" type="button" data-pick="${esc(f.id)}">Choisir</button>`}</li>`;}).join(""):`<li class="empty">${searchMode?"Aucun résultat.":"Aucun dossier, image ou vidéo ici."}</li>`;
+    return `<li class="${fo?"open":""}" ${fo?`data-open="${esc(f.id)}" data-title="${esc(f.title)}"`:""}><span class="ic ${fo?"f":v?"v":"i"}">${fo?"DIR":v?"VID":"IMG"}</span><span class="fn">${esc(f.title)}</span><span class="fm">${esc(size||(f.modifiedTime||"").slice(0,10))}</span>${fo||st.slot==="mem"?"":`<button class="pick" type="button" data-pick="${esc(f.id)}">Choisir</button>`}</li>`;}).join(""):`<li class="empty">${searchMode?"Aucun résultat.":"Aucun dossier, image ou vidéo ici."}</li>`;
   st.files=list;}
 async function openFolder(){
   crumbs();$("files").innerHTML=`<li class="empty">Chargement…</li>`;
   if(!mcp){$("files").innerHTML=`<li class="empty">Drive indisponible dans cette vue.</li>`;return;}
   const id=st.path[st.path.length-1].id;
+  $("useFolder").hidden=!(st.slot==="mem"&&id!=="root");
   try{renderFiles(await listDrive(`parentId = '${qs(id)}' and (mimeType = 'application/vnd.google-apps.folder' or mimeType contains 'image/' or mimeType contains 'video/')`));}catch(e){$("files").innerHTML=`<li class="empty">${esc(errText(e,GD))}</li>`;}}
 async function searchDrive(){
   const t=$("dq").value.trim();if(!t)return openFolder();
@@ -246,11 +272,11 @@ async function searchDrive(){
   catch(e){$("files").innerHTML=`<li class="empty">${esc(errText(e,GD))}</li>`;}}
 let driveLoaded=false;
 function openDrive(){$("dsheet").hidden=false;if(!driveLoaded){driveLoaded=true;openFolder();}setTimeout(()=>{try{$("dq").focus({preventScroll:true});}catch(e){}},50);}
-function setSlot(s){st.slot=s;$("tMem").setAttribute("aria-pressed",s==="mem");$("tSrc").setAttribute("aria-pressed",s==="src");$("target").innerHTML="Sélection pour : <b>"+(s==="mem"?"Référence":"Inspiration")+"</b>";}
+function setSlot(s){st.slot=s;$("useFolder").hidden=!(s==="mem"&&st.path[st.path.length-1].id!=="root");renderMem();if(driveLoaded&&st.files)renderFiles(st.files);$("tMem").setAttribute("aria-pressed",s==="mem");$("tSrc").setAttribute("aria-pressed",s==="src");$("target").innerHTML=(s==="mem"?"Ouvre ton dossier mémoire puis <b>Utiliser ce dossier</b>":"Choisis la <b>vidéo d'inspiration</b>");}
 function pick(id){
   const f=(st.files||[]).find(x=>x.id===id);if(!f)return;
   const ref={id:f.id,title:f.title,mimeType:f.mimeType};
-  if(st.slot==="mem"){st.mem=ref;$("vMem").textContent=f.title;}else{st.src=ref;$("vSrc").textContent=f.title;}
+  st.src=ref;$("vSrc").textContent=f.title;
   $("dsheet").hidden=true;
   refresh();}
 
@@ -258,12 +284,13 @@ function pick(id){
 function uuids(o,out=new Set(),key=""){if(!o)return out;if(typeof o==="string"){if(/job/i.test(key)&&/^[0-9a-f-]{36}$/i.test(o))out.add(o);}else if(Array.isArray(o))o.forEach(x=>uuids(x,out,key));else if(typeof o==="object")for(const k in o){const v=o[k];if((k==="id"&&/job/i.test(key))||/job_?id/i.test(k)){if(typeof v==="string"&&/^[0-9a-f-]{36}$/i.test(v))out.add(v);}uuids(v,out,/jobs?/i.test(k)?k:key);}return out;}
 async function generate(){
   const p=buildParams(true),m=st.model;
-  const needSync=[st.mem,st.src].filter(r=>r&&!st.sync[r.id]);
-  const base={modele:m.id,modeleNom:m.name,params:p,refNom:st.mem?st.mem.title:"",refId:st.mem?st.mem.id:"",refMime:st.mem?st.mem.mimeType:"",inspNom:st.src?st.src.title:"",inspId:st.src?st.src.id:"",inspMime:st.src?st.src.mimeType:"",resultats:[],note:"",creeLe:new Date().toISOString()};
+  const me=memOf();
+  const needSync=!(me&&me.statut==="prete")||!st.sync[st.src.id];
+  const base={modele:m.id,modeleNom:m.name,params:p,memoireId:st.memId,refNom:me?me.nom:"",inspNom:st.src?st.src.title:"",inspId:st.src?st.src.id:"",inspMime:st.src?st.src.mimeType:"",resultats:[],note:"",creeLe:new Date().toISOString()};
   $("gen").disabled=true;
   try{
-    if(needSync.length){await db.collection("jobs").add({...base,statut:"transfert"});
-      msg("Ajouté à Mes productions. Écris « lance la file » à Claude : il transfère les fichiers du Drive vers Higgsfield, puis la génération démarre.");}
+    if(needSync){await db.collection("jobs").add({...base,statut:"transfert"});
+      msg("Ajouté à Mes productions. Écris « lance la file » à Claude : il analyse ta mémoire si besoin, transfère la vidéo vers Higgsfield, puis lance la génération.");}
     else{msg("Envoi à Higgsfield…");
       const r=await mcp.callTool(HF,"generate_video",{params:p,context:"Recast a reference person into an inspiration video from the Mémoire Corporelle studio."});
       const ids=[...uuids(r.payload)];
@@ -295,7 +322,7 @@ function renderJobs(){
 
 /* ---------- Events ---------- */
 document.addEventListener("click",e=>{
-  const b=e.target.closest("button,li[data-open]");if(!b)return;
+  const b=e.target.closest("button,li[data-open],li[data-mem]");if(!b)return;
   if(b.id==="tMem"){setSlot("mem");openDrive();}else if(b.id==="tSrc"){setSlot("src");openDrive();}
   else if(b.id==="dclose")$("dsheet").hidden=true;
   else if(b.id==="sound"){st.sound=!st.sound;refresh();}
@@ -308,6 +335,8 @@ document.addEventListener("click",e=>{
   else if(b.dataset.crumb){st.path=st.path.slice(0,Number(b.dataset.crumb)+1);$("dq").value="";openFolder();}
   else if(b.dataset.open){st.path.push({id:b.dataset.open,title:b.dataset.title});openFolder();}
   else if(b.dataset.pick)pick(b.dataset.pick);
+  else if(b.id==="useBtn"){const c=st.path[st.path.length-1];chooseMemory(c.id,c.title);}
+  else if(b.dataset.mem)chooseMemory(b.dataset.mem,(st.mems[b.dataset.mem]||{}).nom||"");
 });
 $("sheet").addEventListener("click",e=>{if(e.target===$("sheet"))$("sheet").hidden=true;});
 $("dsheet").addEventListener("click",e=>{if(e.target===$("dsheet"))$("dsheet").hidden=true;});
@@ -333,6 +362,8 @@ $("prompt").addEventListener("input",()=>{clearTimeout(costT);costT=setTimeout(r
   }catch(e){$("modelName").textContent="Modèles indisponibles";msg(errText(e,HF),true);}
   if(!db){$("jobs").innerHTML=`<tr><td colspan="5" class="empty">Connecte-toi à claude.ai pour voir tes productions.</td></tr>`;return;}
   const timer=setTimeout(()=>{if($("jobs").textContent.includes("Chargement"))$("jobs").innerHTML=`<tr><td colspan="5" class="empty">Les données ne répondent pas encore.</td></tr>`;},10000);
+  try{st.memId=localStorage.getItem("msc_mem")||"";}catch(e){}
+  db.collection("memoires").onSnapshot(s=>{st.mems={};s.docs.forEach(x=>{st.mems[x.id]={id:x.id,...x.data()};});refresh();},()=>{});
   db.collection("sync").onSnapshot(s=>{st.sync={};s.docs.forEach(x=>{const v=x.data()||{};if(v.mediaId)st.sync[x.id]=v.mediaId;});refresh();},()=>{});
   db.collection("jobs").orderBy("creeLe","desc").limit(100).onSnapshot(s=>{clearTimeout(timer);st.jobs=s.docs.map(x=>({id:x.id,...x.data()}));renderJobs();poll();},e=>{clearTimeout(timer);$("jobs").innerHTML=`<tr><td colspan="5" class="empty">Productions indisponibles (${esc(e.code)}).</td></tr>`;});
 })();
