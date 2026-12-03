@@ -350,6 +350,30 @@ final class Appli: NSObject, NSApplicationDelegate {
     @objc private func changerCle() { _ = demanderCle() }
     @objc private func quitter() { NSApp.terminate(nil) }
 
+    /// Désinstalle l'app : efface la clé et les réglages, met QCM.app à la corbeille, puis quitte.
+    @objc private func supprimer() {
+        NSApp.activate(ignoringOtherApps: true)
+        let alerte = NSAlert()
+        alerte.alertStyle = .warning
+        alerte.messageText = "Supprimer QCM ?"
+        alerte.informativeText = "Le bouton disparaît, ta clé Gemini et tes réglages sont effacés, et l'app part à la corbeille."
+        alerte.addButton(withTitle: "Supprimer")
+        alerte.addButton(withTitle: "Annuler")
+        alerte.buttons.first?.hasDestructiveAction = true
+        guard alerte.runModal() == .alertFirstButtonReturn else { return }
+
+        if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
+        UserDefaults.standard.synchronize()
+        try? FileManager.default.removeItem(atPath: NSTemporaryDirectory() + "qcm-capture.jpg")
+        try? FileManager.default.removeItem(atPath: NSTemporaryDirectory() + "qcm-capture-1600.jpg")
+
+        panneau.orderOut(nil)
+        bulle.fermer()
+        NSWorkspace.shared.recycle([Bundle.main.bundleURL]) { _, _ in
+            DispatchQueue.main.async { NSApp.terminate(nil) }
+        }
+    }
+
     // MARK: Clé API
 
     private func cleAPI() -> String? {
@@ -472,6 +496,8 @@ extension Appli: NSMenuDelegate {
         menu.addItem(withTitle: "Changer la clé API Gemini…", action: #selector(changerCle), keyEquivalent: "").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quitter QCM", action: #selector(quitter), keyEquivalent: "").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Supprimer QCM…", action: #selector(supprimer), keyEquivalent: "").target = self
     }
 }
 
