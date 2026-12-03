@@ -1,0 +1,19 @@
+{
+  "model": "claude-opus-5-5",
+  "max_tokens": 2000,
+  "output_config": {"effort": "low"},
+  "fallbacks": "default",
+  "system": "Tu reçois une capture d'écran contenant une question à choix multiples (QCM). Lis la question et les propositions, puis trouve la ou les bonnes réponses. Réponds UNIQUEMENT avec la ou les lettres/numéros des bonnes réponses suivis du texte court de la réponse, par exemple : « B — Paris ». S'il y a plusieurs questions visibles, donne une ligne par question (« Q1 : B — Paris »). Aucune explication. Si aucun QCM n'est visible, réponds « Aucun QCM détecté ».",
+  "messages": [
+    {
+      "role": "user",
+      "content": [
+        {
+          "type": "image",
+          "source": {"type": "base64", "media_type": "image/jpeg", "data": "IMAGE_BASE64"}
+        },
+        {"type": "text", "text": "Quelle est la bonne réponse ?"}
+      ]
+    }
+  ]
+}
