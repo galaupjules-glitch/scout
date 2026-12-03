@@ -1,0 +1,54 @@
+name: Construire QCM.app
+
+on:
+  push:
+    paths:
+      - "qcm-mac/**"
+      - ".github/workflows/qcm-mac.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compiler (Apple Silicon + Intel)
+        working-directory: qcm-mac
+        run: |
+          set -euo pipefail
+          APP="QCM.app"
+          mkdir -p "$APP/Contents/MacOS"
+          swiftc -O -target arm64-apple-macos13.0 main.swift -o qcm-arm64 -framework Cocoa
+          swiftc -O -target x86_64-apple-macos13.0 main.swift -o qcm-x86_64 -framework Cocoa
+          lipo -create qcm-arm64 qcm-x86_64 -output "$APP/Contents/MacOS/QCM"
+          cat > "$APP/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>QCM</string>
+            <key>CFBundleDisplayName</key><string>QCM</string>
+            <key>CFBundleIdentifier</key><string>com.ryva.qcm</string>
+            <key>CFBundleExecutable</key><string>QCM</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>1.0.0</string>
+            <key>LSMinimumSystemVersion</key><string>13.0</string>
+            <key>LSUIElement</key><true/>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict></plist>
+          PLIST
+          codesign --force --deep -s - "$APP"
+          ditto -c -k --keepParent "$APP" QCM-mac.zip
+
+      - name: Publier la version téléchargeable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete qcm-mac --yes --cleanup-tag || true
+          gh release create qcm-mac qcm-mac/QCM-mac.zip \
+            --target "${GITHUB_SHA}" \
+            --title "QCM pour Mac" \
+            --notes "Bouton flottant QCM. Télécharge QCM-mac.zip, décompresse-le, puis clic droit sur QCM.app → Ouvrir."
