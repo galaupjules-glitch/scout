@@ -18,8 +18,12 @@ Pas de carte bancaire, pas d'abonnement, pas d'app à installer (Raccourcis est 
 
 ## 1. Obtenir une clé gratuite (2 minutes)
 
+**Tu as déjà une clé pour l'app Mac ? Réutilise la même**, rien à créer.
+
+Sinon :
 1. Va sur https://aistudio.google.com/apikey avec ton compte Google.
-2. Clique sur **Create API key** et copie la clé (elle commence par `AIza...`).
+2. Clique sur **Créer une clé**, laisse les réglages par défaut, puis **Copier la clé**.
+   Elle commence par `AQ.` (nouveau format) ou `AIza` (ancien) : les deux marchent.
 
 Ne relie **pas** de compte de facturation au projet : tant qu'il n'y en a pas, rien ne peut t'être facturé.
 Si tu dépasses la limite gratuite du jour, tu obtiens simplement une erreur jusqu'au lendemain.
@@ -29,6 +33,11 @@ La limite exacte s'affiche dans AI Studio. Elle est largement suffisante pour un
 N'analyse pas d'écrans contenant des infos personnelles.
 
 ## 2. Créer le Raccourci (app « Raccourcis »)
+
+> **Astuce : fais-le sur ton Mac**, dans l'app **Raccourcis** du Mac (plus confortable avec un clavier et un grand écran).
+> Grâce à iCloud, le raccourci apparaît tout seul sur ton iPhone quelques secondes après.
+> Vérifie juste que **Réglages Système → [ton nom] → iCloud → Raccourcis** est activé sur le Mac, et la même chose dans **Réglages → [ton nom] → iCloud** sur l'iPhone.
+> Sur Mac, l'action « Faire une capture d'écran » capture l'écran du Mac : c'est normal, sur l'iPhone elle capturera l'écran de l'iPhone.
 
 Crée un nouveau raccourci nommé **QCM**, puis ajoute ces actions dans l'ordre :
 
@@ -53,7 +62,7 @@ Crée un nouveau raccourci nommé **QCM**, puis ajoute ces actions dans l'ordre 
 - URL : `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent`
 - Méthode : **POST**
 - En-têtes :
-  - `x-goog-api-key` → ta clé `AIza...`
+  - `x-goog-api-key` → ta clé (`AQ.…` ou `AIza…`)
   - `Content-Type` → `application/json`
 - Corps de la requête : **Fichier** → choisis la variable **Texte** (étape 5)
 
@@ -92,6 +101,7 @@ La première fois, iOS demande l'autorisation de contacter `generativelanguage.g
 | Erreur `API_KEY_INVALID` | Clé incorrecte dans l'en-tête `x-goog-api-key` |
 | Erreur `RESOURCE_EXHAUSTED` (429) | Limite gratuite atteinte : attends une minute, ou le lendemain |
 | Erreur sur l'image (400) | Vérifie « Retours à la ligne : Aucun » à l'étape 4 et le JPEG à l'étape 3 |
+| Message « high demand » ou `UNAVAILABLE` (503) | Gemini est surchargé : réessaie quelques secondes plus tard, ou remplace `gemini-flash-latest` par `gemini-flash-lite-latest` dans l'URL de l'étape 6 |
 | Notification vide ou étrange | Ajoute **Afficher le résultat** juste après l'étape 6 pour voir la réponse brute |
 | Trop lent | Baisse la largeur de l'étape 2 à `1000` |
 
