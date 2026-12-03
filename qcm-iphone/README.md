@@ -1,6 +1,6 @@
 # Bouton QCM gratuit pour iPhone
 
-Tu tapes deux fois au dos de l'iPhone. Le téléphone fait une capture d'écran, l'IA l'analyse,
+Tu appuies sur un **bouton flottant** à l'écran. Le téléphone fait une capture d'écran, l'IA l'analyse,
 puis **la ou les bonnes réponses** s'affichent automatiquement dans une notification :
 
 ```
@@ -11,9 +11,8 @@ Q2 : A, C — 12 et 24
 **100 % gratuit** : on utilise l'offre gratuite de l'API Google Gemini.
 Pas de carte bancaire, pas d'abonnement, pas d'app à installer (Raccourcis est déjà sur l'iPhone).
 
-> iOS ne laisse aucune app afficher un bouton flottant par-dessus les autres.
-> Le « bouton », c'est donc **Toucher le dos** (ou le **bouton Action** sur iPhone 15 Pro et plus récents).
-> Il marche n'importe où, dans n'importe quelle app.
+> Le bouton flottant, c'est **AssistiveTouch**, un rond intégré à iOS.
+> Il reste au-dessus de toutes les apps, tu peux le déplacer où tu veux, et il lance le raccourci d'un appui.
 
 ---
 
@@ -61,19 +60,27 @@ Crée un nouveau raccourci nommé **QCM**, puis ajoute ces actions dans l'ordre 
 `gemini-flash-latest` pointe toujours vers le dernier modèle Flash gratuit.
 Tu n'auras donc rien à changer quand Google sortira une nouvelle version.
 
-## 3. Activer le bouton : Toucher le dos
+## 3. Créer le bouton flottant (AssistiveTouch)
 
-**Réglages → Accessibilité → Toucher → Toucher le dos → Toucher deux fois → QCM**
+1. **Réglages → Accessibilité → Toucher → AssistiveTouch** → active-le.
+   Un rond gris apparaît à l'écran.
+2. Dans la même page, sous **Actions personnalisées**, touche **Toucher une fois** et choisis **QCM**
+   (les raccourcis sont tout en bas de la liste).
+3. Fais glisser le rond à l'endroit qui te gêne le moins, par exemple dans un coin.
+4. Facultatif : règle **Opacité au repos** sur 15 à 20 % pour qu'il soit presque invisible.
 
-Sur iPhone 15 Pro et plus récents, tu peux aussi l'associer au **bouton Action** :
-**Réglages → Bouton Action → Raccourci → QCM**.
+Pour activer ou désactiver le bouton, va dans **Réglages → Accessibilité → Raccourci d'accessibilité**,
+choisis **AssistiveTouch**, puis appuie **3 fois sur le bouton latéral** : le rond apparaît ou disparaît.
 
-Pour désactiver le bouton, remets ce réglage sur « Aucun ».
+Autres déclencheurs possibles (facultatifs) :
+- **Centre de contrôle** (iOS 18+) : maintiens le doigt dans le Centre de contrôle → **Ajouter une commande** → **Raccourci** → QCM.
+- **Bouton Action** (iPhone 15 Pro et plus récents) : **Réglages → Bouton Action → Raccourci → QCM**.
+- **Toucher le dos** : **Réglages → Accessibilité → Toucher → Toucher le dos → Toucher deux fois → QCM**.
 
 ## 4. Utilisation
 
 1. Affiche le QCM à l'écran (une ou plusieurs questions).
-2. Tape deux fois au dos de l'iPhone.
+2. Appuie sur le bouton flottant.
 3. Après quelques secondes, la notification affiche la ou les réponses.
 
 La première fois, iOS demande l'autorisation de contacter `generativelanguage.googleapis.com`. Choisis **Toujours autoriser**.
