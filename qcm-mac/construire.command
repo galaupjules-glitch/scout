@@ -16,7 +16,10 @@ CIBLE_MIN="13.0"
 echo "1/3 — Compilation (Swift)..."
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
-swiftc -O -target "$(uname -m)-apple-macos$CIBLE_MIN" main.swift \
+ARCH="$(uname -m)"
+EXTRA=()
+[ "$ARCH" = "x86_64" ] && EXTRA=(-D SANS_IA_LOCALE)  # pas d'Apple Intelligence sur Mac Intel
+swiftc -O -target "$ARCH-apple-macos$CIBLE_MIN" ${EXTRA[@]+"${EXTRA[@]}"} main.swift \
   -o "$APP/Contents/MacOS/QCM" -framework Cocoa
 
 echo "2/3 — Assemblage..."
