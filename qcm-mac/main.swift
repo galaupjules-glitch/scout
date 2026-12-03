@@ -230,7 +230,27 @@ struct ErreurQCM: Error { let message: String; init(_ m: String) { message = m }
 // MARK: - Moteur Gemini (en ligne, gratuit)
 
 enum Gemini {
+    /// Modèles essayés dans l'ordre : si le premier est surchargé, on passe au suivant.
+    static let modeles = [MODELE, "gemini-flash-lite-latest", "gemini-2.5-flash"]
+
     static func repondre(image: Data, cle: String) async throws -> String {
+        var derniere = ErreurQCM("Gemini ne répond pas.")
+        for modele in modeles {
+            for essai in 0..<2 {
+                do { return try await appeler(modele: modele, image: image, cle: cle) }
+                catch let e as ErreurSurcharge {
+                    derniere = ErreurQCM(e.message)
+                    if essai == 0 { try? await Task.sleep(nanoseconds: 1_500_000_000) }
+                }
+            }
+        }
+        throw derniere
+    }
+
+    /// Erreur passagère (serveur surchargé, modèle introuvable) : on réessaie ailleurs.
+    struct ErreurSurcharge: Error { let message: String }
+
+    private static func appeler(modele: String, image: Data, cle: String) async throws -> String {
         let corps: [String: Any] = [
             "systemInstruction": ["parts": [["text": CONSIGNE]]],
             "contents": [[
@@ -240,24 +260,34 @@ enum Gemini {
                 ],
             ]],
         ]
-        var requete = URLRequest(url: URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(MODELE):generateContent")!)
+        var requete = URLRequest(url: URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(modele):generateContent")!)
         requete.httpMethod = "POST"
         requete.timeoutInterval = 60
         requete.setValue("application/json", forHTTPHeaderField: "Content-Type")
         requete.setValue(cle, forHTTPHeaderField: "x-goog-api-key")
         requete.httpBody = try JSONSerialization.data(withJSONObject: corps)
 
-        let donnees: Data
-        do { (donnees, _) = try await URLSession.shared.data(for: requete) }
+        let donnees: Data, reponse: URLResponse
+        do { (donnees, reponse) = try await URLSession.shared.data(for: requete) }
         catch { throw ErreurQCM("Pas de connexion internet.") }
+        let code = (reponse as? HTTPURLResponse)?.statusCode ?? 0
 
-        guard let json = try? JSONSerialization.jsonObject(with: donnees) as? [String: Any]
-        else { throw ErreurQCM("Réponse illisible de Gemini.") }
+        guard let json = try? JSONSerialization.jsonObject(with: donnees) as? [String: Any] else {
+            if code >= 500 { throw ErreurSurcharge(message: "Gemini est surchargé. Réessaie dans un instant.") }
+            throw ErreurQCM("Réponse illisible de Gemini.")
+        }
 
         if let e = json["error"] as? [String: Any] {
             let message = e["message"] as? String ?? "erreur inconnue"
-            if (e["status"] as? String) == "RESOURCE_EXHAUSTED" { throw ErreurQCM("Limite gratuite Gemini atteinte.") }
-            if message.contains("API key") { throw ErreurQCM("Clé Gemini invalide. Clic droit sur le bouton → Changer la clé.") }
+            let statut = e["status"] as? String ?? ""
+            if message.localizedCaseInsensitiveContains("API key") || statut == "PERMISSION_DENIED" || statut == "UNAUTHENTICATED" {
+                throw ErreurQCM("Clé Gemini invalide. Clic droit sur le bouton → Changer la clé.")
+            }
+            if statut == "UNAVAILABLE" || code >= 500 || message.localizedCaseInsensitiveContains("high demand") || message.localizedCaseInsensitiveContains("overloaded") {
+                throw ErreurSurcharge(message: "Gemini est surchargé en ce moment. Réessaie dans un instant.")
+            }
+            if statut == "NOT_FOUND" { throw ErreurSurcharge(message: "Modèle Gemini introuvable.") }
+            if statut == "RESOURCE_EXHAUSTED" { throw ErreurSurcharge(message: "Limite gratuite Gemini atteinte. Réessaie dans une minute.") }
             throw ErreurQCM("Erreur Gemini : \(message)")
         }
         let candidats = json["candidates"] as? [[String: Any]]
@@ -279,6 +309,13 @@ final class Appli: NSObject, NSApplicationDelegate {
     private let menu = NSMenu()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Une seule copie à la fois : on ferme les anciennes, on garde celle-ci (la plus récente).
+        let moi = ProcessInfo.processInfo.processIdentifier
+        for autre in NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "com.ryva.qcm")
+        where autre.processIdentifier != moi {
+            if !autre.terminate() { autre.forceTerminate() }
+        }
+
         let ecran = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1200, height: 800)
         var origine = NSPoint(x: ecran.maxX - TAILLE_BOUTON - 20, y: ecran.midY)
         if let s = UserDefaults.standard.string(forKey: "position_bouton") { origine = NSPointFromString(s) }
