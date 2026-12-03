@@ -7,6 +7,17 @@ Un rond bleu **QCM** reste au-dessus de toutes tes fenêtres, sur tous les burea
 - **Clic droit** : changer la clé API, ou quitter.
 - **Clic sur la bulle** : la ferme. Elle disparaît aussi toute seule après 30 secondes.
 
+## Le plus simple : télécharger l'app toute prête
+
+L'app est construite automatiquement par GitHub à chaque modification du dossier `qcm-mac` :
+https://github.com/galaupjules-glitch/scout/releases/download/qcm-mac/QCM-mac.zip
+
+1. Connecte-toi à GitHub, puis télécharge le zip et double-clique dessus.
+2. Glisse `QCM.app` dans **Applications**.
+3. Fais un clic droit sur `QCM.app`, choisis **Ouvrir**, puis confirme **Ouvrir**.
+   Si macOS refuse, va dans **Réglages Système → Confidentialité et sécurité** et clique sur **Ouvrir quand même**.
+4. Colle ta clé Gemini, puis suis l'étape 4 ci-dessous pour autoriser l'enregistrement de l'écran.
+
 ## Installation (une seule fois)
 
 1. **Clé gratuite** : va sur https://aistudio.google.com/apikey, clique sur **Create API key** et copie la clé (`AIza...`).
