@@ -4,7 +4,17 @@ Un rond bleu **QCM** reste au-dessus de toutes tes fenêtres, sur tous les burea
 
 - **Clic** : capture de l'écran, analyse par Gemini (gratuit), puis une bulle à côté du bouton affiche la ou les réponses.
 - **Glisser** : déplace le bouton. Sa position est mémorisée.
-- **Clic droit** : changer la clé API, ou quitter.
+- **Clic droit** : choisir le moteur, changer la clé API, ou quitter.
+
+## Deux moteurs au choix (clic droit)
+
+| Moteur | Clé | Internet | Précision |
+|---|---|---|---|
+| **IA du Mac** (par défaut si disponible) | aucune | non, tout reste sur le Mac | correcte, moins bonne sur les calculs |
+| **Gemini** | clé gratuite | oui | meilleure, lit directement l'image |
+
+L'IA du Mac demande **macOS 26** et un **Mac Apple Silicon** avec **Apple Intelligence activée** (Réglages Système → Apple Intelligence et Siri).
+Si Gemini échoue (limite gratuite, pas de réseau), l'app bascule toute seule sur l'IA du Mac.
 - **Clic sur la bulle** : la ferme. Elle disparaît aussi toute seule après 30 secondes.
 
 ## Le plus simple : télécharger l'app toute prête
@@ -16,7 +26,7 @@ https://github.com/galaupjules-glitch/scout/releases/download/qcm-mac/QCM-mac.zi
 2. Glisse `QCM.app` dans **Applications**.
 3. Fais un clic droit sur `QCM.app`, choisis **Ouvrir**, puis confirme **Ouvrir**.
    Si macOS refuse, va dans **Réglages Système → Confidentialité et sécurité** et clique sur **Ouvrir quand même**.
-4. Colle ta clé Gemini, puis suis l'étape 4 ci-dessous pour autoriser l'enregistrement de l'écran.
+4. Si l'app le demande, colle ta clé Gemini (pas nécessaire avec l'IA du Mac), puis suis l'étape 4 ci-dessous pour autoriser l'enregistrement de l'écran.
 
 ## Installation (une seule fois)
 
