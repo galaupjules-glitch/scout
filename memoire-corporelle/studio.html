@@ -77,6 +77,12 @@ table{width:100%;border-collapse:collapse;font-size:15px}
 th{text-align:left;color:var(--mute);font-weight:600;font-size:13px;padding:8px;border-bottom:1px solid var(--line)}
 td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .st{font-weight:600;white-space:nowrap}
+.st.valide{color:var(--ok)}.st.rejete{color:var(--red)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.ok,.ko,.again{border:0;border-radius:10px;font:700 14px Inter,sans-serif;padding:0 14px;min-height:38px;cursor:pointer}
+.ok{background:var(--lime);color:var(--limeink)}.ko{background:#3a2422;color:var(--red)}.again{background:var(--card2);color:var(--ink)}
+.why{width:100%;margin-top:8px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--ink);font:15px Inter,sans-serif;padding:8px 10px;min-height:40px}
+.dl{display:block;margin-top:6px;font-size:14px}
 .st.transfert{color:#f2c14e}.st.en_cours{color:#9db7ff}.st.termine{color:var(--ok)}.st.erreur{color:var(--red)}
 a{color:var(--lime)}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:end center;z-index:5;padding:16px}
@@ -153,7 +159,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const qs=s=>String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
 const st={mems:{},memId:"",models:[],model:null,count:1,sound:true,slot:"mem",mem:null,src:null,path:[{id:"root",title:"Mon Drive"}],sync:{},jobs:[]};
 let mcp=null,db=null,costT=0,pollT=0;
-const LABEL={transfert:"Transfert en attente",en_cours:"En cours",termine:"Terminé",erreur:"Erreur"};
+const LABEL={transfert:"Transfert en attente",en_cours:"En cours",termine:"À vérifier",erreur:"Erreur",valide:"Validée",rejete:"Refusée"};
 
 function errText(e,s){const c=e&&e.code;
   if(c==="server_not_connected")return "Ajoute le connecteur "+s+" dans claude.ai, Réglages, Connecteurs.";
@@ -275,7 +281,7 @@ function openDrive(){$("dsheet").hidden=false;if(!driveLoaded){driveLoaded=true;
 function setSlot(s){st.slot=s;$("useFolder").hidden=!(s==="mem"&&st.path[st.path.length-1].id!=="root");renderMem();if(driveLoaded&&st.files)renderFiles(st.files);$("tMem").setAttribute("aria-pressed",s==="mem");$("tSrc").setAttribute("aria-pressed",s==="src");$("target").innerHTML=(s==="mem"?"Ouvre ton dossier mémoire puis <b>Utiliser ce dossier</b>":"Choisis la <b>vidéo d'inspiration</b>");}
 function pick(id){
   const f=(st.files||[]).find(x=>x.id===id);if(!f)return;
-  const ref={id:f.id,title:f.title,mimeType:f.mimeType};
+  const ref={id:f.id,title:f.title,mimeType:f.mimeType,parentId:f.parentId||""};
   st.src=ref;$("vSrc").textContent=f.title;
   $("dsheet").hidden=true;
   refresh();}
@@ -286,7 +292,7 @@ async function generate(){
   const p=buildParams(true),m=st.model;
   const me=memOf();
   const needSync=!(me&&me.statut==="prete")||!st.sync[st.src.id];
-  const base={modele:m.id,modeleNom:m.name,params:p,memoireId:st.memId,refNom:me?me.nom:"",inspNom:st.src?st.src.title:"",inspId:st.src?st.src.id:"",inspMime:st.src?st.src.mimeType:"",resultats:[],note:"",creeLe:new Date().toISOString()};
+  const base={modele:m.id,modeleNom:m.name,params:p,memoireId:st.memId,refNom:me?me.nom:"",inspNom:st.src?st.src.title:"",inspId:st.src?st.src.id:"",inspMime:st.src?st.src.mimeType:"",inspParentId:st.src?st.src.parentId||"":"",resultats:[],note:"",creeLe:new Date().toISOString()};
   $("gen").disabled=true;
   try{
     if(needSync){await db.collection("jobs").add({...base,statut:"transfert"});
@@ -317,7 +323,11 @@ function renderJobs(){
   const tb=$("jobs");
   if(!st.jobs.length){tb.innerHTML=`<tr><td colspan="5" class="empty">Aucune production pour l'instant.</td></tr>`;return;}
   tb.innerHTML=st.jobs.map(j=>{const s=String(j.statut||"");
-    const res=(j.resultats||[]).filter(u=>/^https:\/\//.test(u)).map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener">Vidéo ${i+1}</a>`).join("<br>")||`<span style="color:var(--mute)">${esc(j.note||"—")}</span>`;
+    const links=(j.resultats||[]).filter(u=>/^https:\/\//.test(u)).map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener">Voir la vidéo ${i+1}</a>`).join("<br>");
+    let res=links||`<span style="color:var(--mute)">${esc(j.note||"—")}</span>`;
+    if(s==="termine")res+=`<div class="acts"><button class="ok" type="button" data-ok="${esc(j.id)}">✓ Valider</button><button class="ko" type="button" data-ko="${esc(j.id)}">✕ Erreur</button></div>`;
+    if(s==="valide")res+=/^https:\/\//.test(j.driveUrl||"")?`<a class="dl" href="${esc(j.driveUrl)}" target="_blank" rel="noopener">Ouvrir dans le Drive</a>`:`<span class="dl" style="color:var(--mute)">Dépôt Drive en attente : écris « lance la file » à Claude</span>`;
+    if(s==="rejete")res+=`<input class="why" type="text" data-why="${esc(j.id)}" placeholder="Qu'est-ce qui ne va pas ? (visage, corps, décor…)" value="${esc(j.raison||"")}"><div class="acts"><button class="again" type="button" data-retry="${esc(j.id)}">Relancer</button><button class="ok" type="button" data-ok="${esc(j.id)}">Finalement valider</button></div>`;
     return `<tr><td data-l="Inspiration">${esc(j.inspNom||"—")}</td><td data-l="Référence">${esc(j.refNom||"—")}</td><td data-l="Modèle">${esc(j.modeleNom||j.modele)}</td><td data-l="Statut"><span class="st ${esc(s)}">${esc(LABEL[s]||s)}</span></td><td data-l="Résultat">${res}</td></tr>`;}).join("");}
 
 /* ---------- Events ---------- */
@@ -335,6 +345,9 @@ document.addEventListener("click",e=>{
   else if(b.dataset.crumb){st.path=st.path.slice(0,Number(b.dataset.crumb)+1);$("dq").value="";openFolder();}
   else if(b.dataset.open){st.path.push({id:b.dataset.open,title:b.dataset.title});openFolder();}
   else if(b.dataset.pick)pick(b.dataset.pick);
+  else if(b.dataset.ok&&db)db.collection("jobs").doc(b.dataset.ok).update({statut:"valide",drive:"a_deposer",valideLe:new Date().toISOString()}).catch(err=>msg("Validation impossible : "+(err.message||err.code),true));
+  else if(b.dataset.ko&&db)db.collection("jobs").doc(b.dataset.ko).update({statut:"rejete"}).catch(err=>msg("Mise à jour impossible : "+(err.message||err.code),true));
+  else if(b.dataset.retry&&db){const j=st.jobs.find(x=>x.id===b.dataset.retry);if(j){const {id,...rest}=j;const why=String(j.raison||"").trim();const params={...(rest.params||{})};if(why&&typeof params.prompt==="string")params.prompt=(params.prompt+"\n\nCorrection demandée : "+why).slice(0,3900);db.collection("jobs").add({...rest,params,statut:"transfert",jobIds:[],resultats:[],note:"Relance de "+id,raison:"",drive:"",driveUrl:"",creeLe:new Date().toISOString()}).then(()=>msg("Relance ajoutée. Écris « lance la file » à Claude.")).catch(err=>msg("Relance impossible : "+(err.message||err.code),true));}}
   else if(b.id==="useBtn"){const c=st.path[st.path.length-1];chooseMemory(c.id,c.title);}
   else if(b.dataset.mem)chooseMemory(b.dataset.mem,(st.mems[b.dataset.mem]||{}).nom||"");
 });
@@ -343,6 +356,7 @@ $("dsheet").addEventListener("click",e=>{if(e.target===$("dsheet"))$("dsheet").h
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("sheet").hidden=true;$("dsheet").hidden=true;}});
 $("dq").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchDrive();}});
 [["dur","vDur",o=>o+"s"],["ar","vAr"],["q","vQ"]].forEach(([s,v,f])=>$(s).addEventListener("change",()=>{$(v).textContent=f?f($(s).value):$(s).value;refresh();}));
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.why&&db)db.collection("jobs").doc(t.dataset.why).update({raison:t.value.slice(0,500)}).catch(()=>{});});
 $("prompt").addEventListener("input",()=>{clearTimeout(costT);costT=setTimeout(refresh,600);});
 
 /* ---------- Boot ---------- */
