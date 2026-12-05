@@ -148,7 +148,7 @@ Même résolution, même netteté et même fluidité que la vidéo d'origine. Au
 
   </div>
 
-  <section class="prod" aria-label="Productions">
+  <section class="prod" id="prod" aria-label="Productions">
     <h2>Mes productions</h2>
     <div class="scroll"><table class="stack"><thead><tr><th>Inspiration</th><th>Référence</th><th>Modèle</th><th>Statut</th><th>Résultat</th></tr></thead><tbody id="jobs"><tr><td colspan="5" class="empty">Chargement…</td></tr></tbody></table></div>
   </section>
@@ -311,7 +311,8 @@ async function generate(){
   $("gen").disabled=true;
   try{
     if(needSync){await db.collection("jobs").add({...base,statut:"transfert"});
-      msg("Ajouté à Mes productions. Écris « lance la file » à Claude : il analyse ta mémoire si besoin, transfère la vidéo vers Higgsfield, puis lance la génération.");}
+      msg("✓ Vidéo ajoutée à Mes productions (en bas). Première utilisation de ces fichiers : écris « lance la file » à Claude pour les transférer du Drive vers Higgsfield. Ensuite, Generate créera la vidéo directement.");
+      try{document.querySelector(".prod").scrollIntoView({behavior:"smooth",block:"start"});}catch(e){}}
     else{msg("Envoi à Higgsfield…");
       const r=await mcp.callTool(HF,"generate_video",{params:p,context:"Recast a reference person into an inspiration video from the Mémoire Corporelle studio."});
       const ids=[...uuids(r.payload)];
