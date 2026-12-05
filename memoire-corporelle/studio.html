@@ -322,7 +322,16 @@ function pick(id){
   refresh();}
 
 /* ---------- Generate & jobs ---------- */
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function jobIdsOf(pl){const out=new Set();const arr=pl&&(pl.results||pl.jobs||pl.items);if(Array.isArray(arr))arr.forEach(x=>{const v=x&&(x.id||x.job_id);if(typeof v==="string"&&UUID.test(v))out.add(v);});if(pl&&typeof pl.id==="string"&&UUID.test(pl.id))out.add(pl.id);uuids(pl,out);return [...out];}
 function uuids(o,out=new Set(),key=""){if(!o)return out;if(typeof o==="string"){if(/job/i.test(key)&&/^[0-9a-f-]{36}$/i.test(o))out.add(o);}else if(Array.isArray(o))o.forEach(x=>uuids(x,out,key));else if(typeof o==="object")for(const k in o){const v=o[k];if((k==="id"&&/job/i.test(key))||/job_?id/i.test(k)){if(typeof v==="string"&&/^[0-9a-f-]{36}$/i.test(v))out.add(v);}uuids(v,out,/jobs?/i.test(k)?k:key);}return out;}
+async function launch(params,base){
+  const r=await mcp.callTool(HF,"generate_video",{params:{...params,use_unlim:false},context:"Recast a reference person into an inspiration video from the Mémoire Corporelle studio."});
+  const pl=r.payload||{};const ids=jobIdsOf(pl);
+  const why=ids.length?"":String(pl.error||pl.message||(pl.unlim_choice?"Higgsfield demande un choix de paiement.":"Réponse Higgsfield sans identifiant de génération.")).slice(0,200);
+  await db.collection("jobs").add({...base,params,statut:ids.length?"en_cours":"erreur",jobIds:ids,note:why,creeLe:new Date().toISOString()});
+  mcp.invalidate(HF,"balance").catch(()=>{});
+  return ids.length;}
 async function generate(){
   const p=buildParams(true),m=st.model;
   const me=memOf();
@@ -334,11 +343,8 @@ async function generate(){
       msg("✓ Vidéo ajoutée juste en dessous. Première utilisation de ces fichiers : écris « lance la file » à Claude pour les transférer du Drive vers Higgsfield. Ensuite, Generate créera la vidéo directement.");
       }
     else{msg("Envoi à Higgsfield…");
-      const r=await mcp.callTool(HF,"generate_video",{params:p,context:"Recast a reference person into an inspiration video from the Mémoire Corporelle studio."});
-      const ids=[...uuids(r.payload)];
-      await db.collection("jobs").add({...base,statut:ids.length?"en_cours":"erreur",jobIds:ids,note:ids.length?"":"Réponse Higgsfield sans identifiant de génération."});
-      msg(ids.length?"Génération lancée, suis-la juste en dessous. Les crédits se mettent à jour.":"Higgsfield n'a pas renvoyé de génération.",!ids.length);
-      mcp.invalidate(HF,"balance").catch(()=>{});}
+      const ok=await launch(p,base);
+      msg(ok?"Génération lancée, suis-la juste en dessous. Les crédits se mettent à jour.":"Higgsfield n'a pas lancé la vidéo (détail sur la carte en dessous).",!ok);}
   }catch(e){msg(e.code==="tool_error"?"Higgsfield a refusé : "+String(e.message||"").slice(0,220):errText(e,HF),true);}
   refresh();}
 function firstUrl(o){if(!o)return "";if(typeof o==="string")return /^https:\/\/\S+$/.test(o)?o:"";if(typeof o==="object")for(const k of Object.keys(o)){const u=firstUrl(o[k]);if(u)return u;}return "";}
@@ -355,6 +361,25 @@ async function poll(){
       mcp.invalidate(HF,"balance").catch(()=>{});
     }catch(e){}}
   pollT=setTimeout(poll,8000);}
+async function relaunch(jid,btn){
+  const j=st.jobs.find(x=>x.id===jid);if(!j)return;
+  const {id,...rest}=j;const why=String(j.raison||"").trim();
+  const params={...(rest.params||{})};delete params.use_unlim;
+  if(why&&typeof params.prompt==="string")params.prompt=(params.prompt+"\n\nCorrection demandée : "+why).slice(0,3900);
+  const me=st.mems[j.memoireId],vid=st.sync[j.inspId];
+  const base={...rest,jobIds:[],resultats:[],note:"",raison:"",drive:"",driveUrl:"",relanceDe:id};
+  if(btn)btn.disabled=true;
+  try{
+    if(me&&me.statut==="prete"&&vid&&Array.isArray(me.refs)&&me.refs.length){
+      const gj=String(params.model||"").startsWith("hf_mult_");
+      params.medias=[...me.refs.filter(x=>x&&x.mediaId&&x.type!=="video").slice(0,gj?4:3).map(x=>({role:gj?"image":"image_references",value:x.mediaId})),{role:gj?"video":"video_references",value:vid}];
+      msg("Relance envoyée à Higgsfield…");
+      const ok=await launch(params,base);
+      msg(ok?"Relance lancée, suis-la juste en dessous.":"Higgsfield n'a pas relancé la vidéo (détail sur la carte).",!ok);
+      try{window.scrollTo({top:$("gen").getBoundingClientRect().top+scrollY-80,behavior:"smooth"});}catch(e){}}
+    else{await db.collection("jobs").add({...base,params,statut:"transfert",creeLe:new Date().toISOString()});msg("Relance ajoutée. Écris « lance la file » à Claude pour transférer les fichiers.");}
+  }catch(e){msg(e.code==="tool_error"?"Higgsfield a refusé : "+String(e.message||"").slice(0,220):errText(e,HF),true);}
+  if(btn)btn.disabled=false;}
 function ago(t){const s=Math.max(0,Math.round((Date.now()-new Date(t).getTime())/1000));return s<60?s+" s":Math.floor(s/60)+" min "+String(s%60).padStart(2,"0")+" s";}
 function renderLive(){
   const el=$("live");if(!el)return;
@@ -367,7 +392,7 @@ function renderLive(){
     else if(s==="erreur")media=`<span class="badge err">✕ Échec</span><span class="elapsed">${esc(j.note||"Higgsfield n'a pas pu générer la vidéo.")}</span>`;
     else if(s==="transfert")media=`<span class="badge"><span class="spin"></span>En attente de transfert</span><span class="elapsed">Écris « lance la file » à Claude</span>`;
     else media=`<span class="badge"><span class="spin"></span>Generating</span><span class="elapsed" data-since="${esc(j.creeLe||"")}">${j.creeLe?ago(j.creeLe):""}</span>`;
-    const acts=s==="termine"?`<div class="lacts"><button class="ok2" type="button" data-ok="${esc(j.id)}">✓ Valider</button><button class="ko2" type="button" data-ko="${esc(j.id)}">✕ Erreur</button>${url?`<a class="dl2" href="${esc(url)}" target="_blank" rel="noopener">Ouvrir</a>`:""}</div>`:"";
+    const acts=s==="erreur"?`<div class="lacts"><button class="ok2" type="button" data-retry="${esc(j.id)}">↻ Relancer</button><button class="ko2" type="button" data-del="${esc(j.id)}">Retirer</button></div>`:s==="termine"?`<div class="lacts"><button class="ok2" type="button" data-ok="${esc(j.id)}">✓ Valider</button><button class="ko2" type="button" data-ko="${esc(j.id)}">✕ Erreur</button>${url?`<a class="dl2" href="${esc(url)}" target="_blank" rel="noopener">Ouvrir</a>`:""}</div>`:"";
     return `<article class="lcard"><div class="lmedia${/^16:9|^4:3|^21:9/.test(ar)?" wide":""}">${media}</div><div class="lfoot"><span class="lic">🎞</span><div class="ltxt"><div class="ltitle">${esc(String(p.prompt||j.inspNom||"Vidéo").split("\n")[0])}</div><div class="lmeta">${meta}</div></div></div>${acts}</article>`;}).join("");
   el.querySelectorAll("video[data-fallback]").forEach(v=>v.addEventListener("error",()=>{const a=document.createElement("a");a.href=v.dataset.fallback;a.target="_blank";a.rel="noopener";a.textContent="▶ Voir la vidéo terminée";a.className="badge";a.style.position="static";v.replaceWith(a);},{once:true}));}
 setInterval(()=>{document.querySelectorAll("#live [data-since]").forEach(x=>{if(x.dataset.since)x.textContent=ago(x.dataset.since);});},1000);
@@ -376,10 +401,11 @@ function renderJobs(){
   const tb=$("jobs");
   if(!st.jobs.length){tb.innerHTML=`<tr><td colspan="5" class="empty">Aucune production pour l'instant.</td></tr>`;return;}
   tb.innerHTML=st.jobs.map(j=>{const s=String(j.statut||"");
-    const links=(j.resultats||[]).filter(u=>/^https:\/\//.test(u)).map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener">Voir la vidéo ${i+1}</a>`).join("<br>");
+    const links=(j.resultats||[]).filter(u=>/^https:\/\//.test(u)).map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener" style="white-space:nowrap">▶ Vidéo${(j.resultats||[]).length>1?" "+(i+1):""}</a>`).join("<br>");
     let res=links||`<span style="color:var(--mute)">${esc(j.note||"—")}</span>`;
     if(s==="termine")res+=`<div class="acts"><button class="ok" type="button" data-ok="${esc(j.id)}">✓ Valider</button><button class="ko" type="button" data-ko="${esc(j.id)}">✕ Erreur</button></div>`;
-    if(s==="valide")res+=/^https:\/\//.test(j.driveUrl||"")?`<a class="dl" href="${esc(j.driveUrl)}" target="_blank" rel="noopener">Ouvrir dans le Drive</a>`:`<span class="dl" style="color:var(--mute)">Dépôt Drive en attente : écris « lance la file » à Claude</span>`;
+    if(s==="valide")res+=/^https:\/\//.test(j.driveUrl||"")?`<a class="dl" href="${esc(j.driveUrl)}" target="_blank" rel="noopener">Ouvrir dans le Drive</a>${/^https:\/\//.test(j.driveFolderUrl||"")?`<a class="dl" href="${esc(j.driveFolderUrl)}" target="_blank" rel="noopener">Dossier Validées</a>`:""}`:`<span class="dl" style="color:var(--mute)">Dépôt Drive en attente : écris « lance la file » à Claude</span>`;
+    if(s==="erreur")res+=`<div class="acts"><button class="again" type="button" data-retry="${esc(j.id)}">Relancer</button><button class="ko" type="button" data-del="${esc(j.id)}">Retirer</button></div>`;
     if(s==="rejete")res+=`<input class="why" type="text" data-why="${esc(j.id)}" placeholder="Qu'est-ce qui ne va pas ? (visage, corps, décor…)" value="${esc(j.raison||"")}"><div class="acts"><button class="again" type="button" data-retry="${esc(j.id)}">Relancer</button><button class="ok" type="button" data-ok="${esc(j.id)}">Finalement valider</button></div>`;
     return `<tr><td data-l="Inspiration">${esc(j.inspNom||"—")}</td><td data-l="Référence">${esc(j.refNom||"—")}</td><td data-l="Modèle">${esc(j.modeleNom||j.modele)}</td><td data-l="Statut"><span class="st ${esc(s)}">${esc(LABEL[s]||s)}</span></td><td data-l="Résultat">${res}</td></tr>`;}).join("");}
 
@@ -400,7 +426,8 @@ document.addEventListener("click",e=>{
   else if(b.dataset.pick)pick(b.dataset.pick);
   else if(b.dataset.ok&&db)db.collection("jobs").doc(b.dataset.ok).update({statut:"valide",drive:"a_deposer",valideLe:new Date().toISOString()}).catch(err=>msg("Validation impossible : "+(err.message||err.code),true));
   else if(b.dataset.ko&&db)db.collection("jobs").doc(b.dataset.ko).update({statut:"rejete"}).catch(err=>msg("Mise à jour impossible : "+(err.message||err.code),true));
-  else if(b.dataset.retry&&db){const j=st.jobs.find(x=>x.id===b.dataset.retry);if(j){const {id,...rest}=j;const why=String(j.raison||"").trim();const params={...(rest.params||{})};if(why&&typeof params.prompt==="string")params.prompt=(params.prompt+"\n\nCorrection demandée : "+why).slice(0,3900);db.collection("jobs").add({...rest,params,statut:"transfert",jobIds:[],resultats:[],note:"Relance de "+id,raison:"",drive:"",driveUrl:"",creeLe:new Date().toISOString()}).then(()=>msg("Relance ajoutée. Écris « lance la file » à Claude.")).catch(err=>msg("Relance impossible : "+(err.message||err.code),true));}}
+  else if(b.dataset.retry&&db)relaunch(b.dataset.retry,b);
+  else if(b.dataset.del&&db){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Confirmer ?";setTimeout(()=>{if(b.isConnected){b.dataset.sure="";b.textContent="Retirer";}},4000);}else db.collection("jobs").doc(b.dataset.del).delete().catch(err=>msg("Suppression impossible : "+(err.message||err.code),true));}
   else if(b.id==="useBtn"){const c=st.path[st.path.length-1];chooseMemory(c.id,c.title);}
   else if(b.dataset.mem)chooseMemory(b.dataset.mem,(st.mems[b.dataset.mem]||{}).nom||"");
 });
