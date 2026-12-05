@@ -114,15 +114,22 @@ button:focus-visible,select:focus-visible+.box,input:focus-visible,textarea:focu
       <details class="box" id="ficheBox" hidden><summary class="lbl" style="cursor:pointer">Fiche physique analysée par l'IA</summary><p id="fiche" style="margin:8px 0 0;white-space:pre-wrap;font-size:15px"></p></details>
       <div class="box">
         <p class="lbl">Prompt</p>
-        <textarea id="prompt">Remplace intégralement la personne de la vidéo d'inspiration par la personne des images de référence. Le résultat doit être le plus ressemblant possible : on doit la reconnaître immédiatement.
+        <textarea id="prompt">OBJECTIF : remplacer la personne de la vidéo d'inspiration par la personne des images de référence, pour un résultat indiscernable d'une vraie vidéo tournée par elle.
 
-Physique (priorité absolue) : reprends uniquement le physique des images de référence, jamais celui de la personne d'origine. Même visage et mêmes traits, même teint et même texture de peau, mêmes grains de beauté, taches, cicatrices et tatouages, même coiffure, longueur et couleur de cheveux. Même silhouette et même forme du corps : taille, carrure, poitrine, ventre, hanches, fesses, cuisses, bras et jambes identiques, avec les mêmes proportions et le même volume. Ne rien affiner, grossir, lisser ou embellir.
+1. IDENTITÉ ET PHYSIQUE (priorité absolue)
+Reprends uniquement le physique des images de référence, jamais celui de la personne d'origine. Visage identique : forme, traits, yeux, nez, bouche, sourire. Peau identique : teint exact, texture, pores, grains de beauté, taches, cicatrices, tatouages. Cheveux identiques : coupe, longueur, volume, couleur. Corps identique : taille, carrure, poitrine, ventre, taille, hanches, fesses, cuisses, bras, jambes, avec exactement les mêmes proportions et le même volume. Ne rien affiner, grossir, lisser, rajeunir ni embellir.
 
-Mouvement : reproduis chaque geste, posture, expression et le rythme exact de la vidéo, image par image, ainsi que le cadrage et les mouvements de caméra. Les mains, les pieds et les membres restent anatomiquement corrects, sans déformation.
+2. MOUVEMENT
+Reproduis à l'identique chaque geste, posture, expression du visage et le rythme de la vidéo d'origine, image par image. Garde le même cadrage, les mêmes angles et les mêmes mouvements de caméra. Mains, doigts, pieds et membres anatomiquement corrects, sans déformation ni membre en trop.
 
-Décor : garde la même scène et la même ambiance, avec de légères variations naturelles (objets, couleurs, arrière-plan). La lumière sur la personne correspond à celle du décor : ombres et reflets cohérents.
+3. DÉCOR
+Garde le même type de lieu et la même ambiance, avec de légères variations naturelles : quelques objets, couleurs ou éléments d'arrière-plan différents, pour que la vidéo ne soit pas une copie. Le décor doit rester crédible et cohérent.
 
-Rendu : vidéo réaliste comme filmée au téléphone, peau naturelle avec ses pores, sans effet lissé ni aspect IA. Visage et corps stables d'un bout à l'autre, sans scintillement ni changement de morphologie. Qualité identique à l'original : même résolution, netteté et fluidité.</textarea>
+4. RÉALISME
+Rendu de vraie vidéo filmée au téléphone. Lumière sur la personne identique à celle du décor, avec des ombres et des reflets cohérents. Peau naturelle avec ses pores et ses imperfections, aucun effet lissé, cireux ou plastique, aucun aspect IA. Visage, corps et vêtements stables du début à la fin : pas de scintillement, pas de visage qui change, pas de morphologie qui varie.
+
+5. QUALITÉ
+Même résolution, même netteté et même fluidité que la vidéo d'origine. Aucun flou, aucun artefact, aucune perte de détail.</textarea>
         <button class="chip" id="sound" type="button" aria-pressed="true">🔊 On</button>
       </div>
       <button class="box sel" id="modelBtn" type="button" style="border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center">
