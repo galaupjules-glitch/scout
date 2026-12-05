@@ -351,7 +351,7 @@ async function poll(){
       const p=r.payload||{};if(!p.all_terminal)continue;
       const js=p.jobs||[],urls=js.map(x=>firstUrl(x.result||x.results||x.url||x.urls||x.outputs||x)).filter(Boolean);
       const bad=js.filter(x=>!/complet/i.test(String(x.status)));
-      await db.collection("jobs").doc(j.id).update({statut:urls.length?"termine":"erreur",resultats:urls,note:bad.length?String(bad[0].error||bad[0].status||"").slice(0,200):""});
+      await db.collection("jobs").doc(j.id).update({statut:urls.length?"termine":"erreur",resultats:urls,note:bad.length?(/nsfw/i.test(String(bad[0].status))?"Bloquée par le filtre de contenu de Higgsfield (tenue trop dénudée ou pose jugée sensible). Crédits remboursés. Essaie une autre vidéo d'inspiration.":String(bad[0].error||bad[0].status||"").slice(0,200)):""});
       mcp.invalidate(HF,"balance").catch(()=>{});
     }catch(e){}}
   pollT=setTimeout(poll,8000);}
