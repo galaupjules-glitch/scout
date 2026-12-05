@@ -114,13 +114,15 @@ button:focus-visible,select:focus-visible+.box,input:focus-visible,textarea:focu
       <details class="box" id="ficheBox" hidden><summary class="lbl" style="cursor:pointer">Fiche physique analysée par l'IA</summary><p id="fiche" style="margin:8px 0 0;white-space:pre-wrap;font-size:15px"></p></details>
       <div class="box">
         <p class="lbl">Prompt</p>
-        <textarea id="prompt">Remplace intégralement la personne de la vidéo d'inspiration par la personne des images de référence. Elle doit être reconnaissable au premier regard : même visage, mêmes traits, même couleur et texture de peau, même coiffure et couleur de cheveux, même morphologie et mêmes proportions du corps.
+        <textarea id="prompt">Remplace intégralement la personne de la vidéo d'inspiration par la personne des images de référence. Le résultat doit être le plus ressemblant possible : on doit la reconnaître immédiatement.
+
+Physique (priorité absolue) : reprends uniquement le physique des images de référence, jamais celui de la personne d'origine. Même visage et mêmes traits, même teint et même texture de peau, mêmes grains de beauté, taches, cicatrices et tatouages, même coiffure, longueur et couleur de cheveux. Même silhouette et même forme du corps : taille, carrure, poitrine, ventre, hanches, fesses, cuisses, bras et jambes identiques, avec les mêmes proportions et le même volume. Ne rien affiner, grossir, lisser ou embellir.
 
 Mouvement : reproduis chaque geste, posture, expression et le rythme exact de la vidéo, image par image, ainsi que le cadrage et les mouvements de caméra. Les mains, les pieds et les membres restent anatomiquement corrects, sans déformation.
 
 Décor : garde la même scène et la même ambiance, avec de légères variations naturelles (objets, couleurs, arrière-plan). La lumière sur la personne correspond à celle du décor : ombres et reflets cohérents.
 
-Rendu : vidéo réaliste comme filmée au téléphone, peau naturelle avec ses pores, sans effet lissé ni aspect IA. Visage stable d'un bout à l'autre, sans scintillement. Qualité identique à l'original : même résolution, netteté et fluidité.</textarea>
+Rendu : vidéo réaliste comme filmée au téléphone, peau naturelle avec ses pores, sans effet lissé ni aspect IA. Visage et corps stables d'un bout à l'autre, sans scintillement ni changement de morphologie. Qualité identique à l'original : même résolution, netteté et fluidité.</textarea>
         <button class="chip" id="sound" type="button" aria-pressed="true">🔊 On</button>
       </div>
       <button class="box sel" id="modelBtn" type="button" style="border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center">
@@ -224,7 +226,7 @@ function buildParams(withMedia){
   const a=audioParam(m);if(a)p[a.name]=a.type==="bool"?st.sound:(st.sound?"on":"off");
   const mode=P(m,"mode");
   if(mode&&mode.options&&(st.memId||st.src)){if(mode.options.includes("omni_reference"))p.mode="omni_reference";else if(mode.options.includes("reference-to-video"))p.mode="reference-to-video";}
-  const me=memOf();if(me&&me.fiche)p.prompt=(p.prompt+"\n\nApparence exacte de la personne à reproduire : "+String(me.fiche)).slice(0,3800);
+  const me=memOf();if(me&&me.fiche)p.prompt=(p.prompt+"\n\nFiche physique exacte de la personne à reproduire (à respecter strictement) : "+String(me.fiche)).slice(0,3900);
   if(withMedia){p.medias=memMedias(m);if(st.src){const x=mediaFor(m,st.src,"src"),id=st.sync[st.src.id];if(x&&x.role&&id)p.medias.push({role:x.role,value:id});}if(!p.medias.length)delete p.medias;}
   return p;}
 function refresh(){
