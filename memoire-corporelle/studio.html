@@ -114,7 +114,13 @@ button:focus-visible,select:focus-visible+.box,input:focus-visible,textarea:focu
       <details class="box" id="ficheBox" hidden><summary class="lbl" style="cursor:pointer">Fiche physique analysée par l'IA</summary><p id="fiche" style="margin:8px 0 0;white-space:pre-wrap;font-size:15px"></p></details>
       <div class="box">
         <p class="lbl">Prompt</p>
-        <textarea id="prompt">Remplace la personne de la vidéo d'inspiration par la personne de la mémoire (visage, morphologie, peau, cheveux identiques). Garde exactement ses gestes, son rythme et les mouvements de caméra. Change légèrement le décor tout en restant naturel et réaliste. Conserve la qualité de la vidéo originale : résolution, netteté et fréquence d'images.</textarea>
+        <textarea id="prompt">Remplace intégralement la personne de la vidéo d'inspiration par la personne des images de référence. Elle doit être reconnaissable au premier regard : même visage, mêmes traits, même couleur et texture de peau, même coiffure et couleur de cheveux, même morphologie et mêmes proportions du corps.
+
+Mouvement : reproduis chaque geste, posture, expression et le rythme exact de la vidéo, image par image, ainsi que le cadrage et les mouvements de caméra. Les mains, les pieds et les membres restent anatomiquement corrects, sans déformation.
+
+Décor : garde la même scène et la même ambiance, avec de légères variations naturelles (objets, couleurs, arrière-plan). La lumière sur la personne correspond à celle du décor : ombres et reflets cohérents.
+
+Rendu : vidéo réaliste comme filmée au téléphone, peau naturelle avec ses pores, sans effet lissé ni aspect IA. Visage stable d'un bout à l'autre, sans scintillement. Qualité identique à l'original : même résolution, netteté et fluidité.</textarea>
         <button class="chip" id="sound" type="button" aria-pressed="true">🔊 On</button>
       </div>
       <button class="box sel" id="modelBtn" type="button" style="border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center">
