@@ -155,15 +155,15 @@ Même résolution, même netteté et même fluidité que la vidéo d'origine. Au
         <button class="chip" id="sound" type="button" aria-pressed="true">🔊 On</button>
       </div>
       <button class="box sel" id="modelBtn" type="button" style="border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center">
-        <span><span class="lbl" style="display:block">Model</span><span class="val" id="modelName">Chargement…</span></span><span class="chev">›</span>
+        <span><span class="lbl" style="display:block">Modèle</span><span class="val" id="modelName">Chargement…</span></span><span class="chev">›</span>
       </button>
       <div class="row2">
-        <label class="sel" id="wDur"><select id="dur"></select><span class="box"><span><span class="lbl" style="display:block">Duration</span><span class="val" id="vDur">—</span></span><span class="chev">›</span></span></label>
-        <label class="sel" id="wAr"><select id="ar"></select><span class="box"><span><span class="lbl" style="display:block">Aspect Ratio</span><span class="val" id="vAr">—</span></span><span class="chev">›</span></span></label>
+        <label class="sel" id="wDur"><select id="dur"></select><span class="box"><span><span class="lbl" style="display:block">Durée</span><span class="val" id="vDur">—</span></span><span class="chev">›</span></span></label>
+        <label class="sel" id="wAr"><select id="ar"></select><span class="box"><span><span class="lbl" style="display:block">Format</span><span class="val" id="vAr">—</span></span><span class="chev">›</span></span></label>
       </div>
-      <label class="sel" id="wQ"><select id="q"></select><span class="box"><span><span class="lbl" style="display:block">Quality</span><span class="val" id="vQ">—</span></span><span class="chev">›</span></span></label>
-      <div class="box btnrow"><button class="round" id="minus" type="button" aria-label="Moins">−</button><span class="val" id="vCount" style="font-size:18px">1 generation</span><button class="round" id="plus" type="button" aria-label="Plus">+</button></div>
-      <button class="gen" id="gen" type="button" disabled>Generate <span id="cost">✦ —</span></button>
+      <label class="sel" id="wQ"><select id="q"></select><span class="box"><span><span class="lbl" style="display:block">Qualité</span><span class="val" id="vQ">—</span></span><span class="chev">›</span></span></label>
+      <div class="box btnrow"><button class="round" id="minus" type="button" aria-label="Moins">−</button><span class="val" id="vCount" style="font-size:18px">1 génération</span><button class="round" id="plus" type="button" aria-label="Plus">+</button></div>
+      <button class="gen" id="gen" type="button" disabled>Générer <span id="cost">✦ —</span></button>
       <p class="msg" id="msg"></p>
       <div class="live" id="live" aria-live="polite"></div>
     </section>
@@ -260,7 +260,7 @@ function buildParams(withMedia){
   if(withMedia){p.medias=memMedias(m);if(st.src){const x=mediaFor(m,st.src,"src"),id=st.sync[st.src.id];if(x&&x.role&&id)p.medias.push({role:x.role,value:id});}if(!p.medias.length)delete p.medias;}
   return p;}
 function refresh(){
-  const m=st.model;$("vCount").textContent=st.count+(st.count>1?" generations":" generation");
+  const m=st.model;$("vCount").textContent=st.count+(st.count>1?" générations":" génération");
   $("sound").textContent=st.sound?"🔊 On":"🔇 Off";$("sound").setAttribute("aria-pressed",st.sound);
   let warn="";
   if(m){const b=mediaFor(m,st.src,"src");
@@ -343,7 +343,7 @@ async function generate(){
   $("gen").disabled=true;
   try{
     if(needSync){await db.collection("jobs").add({...base,statut:"transfert"});
-      msg("✓ Vidéo ajoutée juste en dessous. Première utilisation de ces fichiers : écris « lance la file » à Claude pour les transférer du Drive vers Higgsfield. Ensuite, Generate créera la vidéo directement.");
+      msg("✓ Vidéo ajoutée juste en dessous. Première utilisation de ces fichiers : écris « lance la file » à Claude pour les transférer du Drive vers Higgsfield. Ensuite, Générer créera la vidéo directement.");
       }
     else{msg("Envoi à Higgsfield…");
       const ok=await launch(p,base);
@@ -394,7 +394,7 @@ function renderLive(){
     if(s==="termine"&&url)media=`<video src="${esc(url)}" controls playsinline loop preload="metadata" data-fallback="${esc(url)}"></video>`;
     else if(s==="erreur")media=`<span class="badge err">✕ Échec</span><span class="elapsed">${esc(j.note||"Higgsfield n'a pas pu générer la vidéo.")}</span>`;
     else if(s==="transfert")media=`<span class="badge"><span class="spin"></span>En attente de transfert</span><span class="elapsed">Écris « lance la file » à Claude</span>`;
-    else media=`<span class="badge"><span class="spin"></span>Generating</span><span class="elapsed" data-since="${esc(j.creeLe||"")}">${j.creeLe?ago(j.creeLe):""}</span>`;
+    else media=`<span class="badge"><span class="spin"></span>Génération en cours</span><span class="elapsed" data-since="${esc(j.creeLe||"")}">${j.creeLe?ago(j.creeLe):""}</span>`;
     const acts=s==="erreur"?`<div class="lacts"><button class="ok2" type="button" data-retry="${esc(j.id)}">↻ Relancer</button><button class="ko2" type="button" data-del="${esc(j.id)}">Retirer</button></div>`:s==="termine"?`<div class="lacts"><button class="ok2" type="button" data-ok="${esc(j.id)}">✓ Valider</button><button class="ko2" type="button" data-ko="${esc(j.id)}">✕ Erreur</button>${url?`<a class="dl2" href="${esc(url)}" target="_blank" rel="noopener">Ouvrir</a>`:""}</div>`:"";
     return `<article class="lcard"><div class="lmedia${/^16:9|^4:3|^21:9/.test(ar)?" wide":""}">${media}</div><div class="lfoot"><span class="lic">🎞</span><div class="ltxt"><div class="ltitle">${esc(String(p.prompt||j.inspNom||"Vidéo").split("\n")[0])}</div><div class="lmeta">${meta}</div></div></div>${acts}</article>`;}).join("");
   el.querySelectorAll("video[data-fallback]").forEach(v=>v.addEventListener("error",()=>{const a=document.createElement("a");a.href=v.dataset.fallback;a.target="_blank";a.rel="noopener";a.textContent="▶ Voir la vidéo terminée";a.className="badge";a.style.position="static";v.replaceWith(a);},{once:true}));}
