@@ -238,7 +238,7 @@ function memMedias(m){
   const role=gj?"image":["image_references","start_image","image","ref_image"].find(x=>r.includes(x));
   if(!role)return [];
   const imgs=me.refs.filter(x=>x&&x.mediaId&&x.type!=="video");
-  return (gj?imgs.slice(0,4):role==="start_image"||role==="image"?imgs.slice(0,1):imgs.slice(0,3)).map(x=>({role,value:x.mediaId}));}
+  return (gj?imgs.slice(0,10):role==="start_image"||role==="image"?imgs.slice(0,1):imgs.slice(0,3)).map(x=>({role,value:x.mediaId}));}
 function mediaFor(m,ref,kind){
   const r=roles(m),gj=m.id.startsWith("hf_mult_");
   if(!ref)return null;const isVid=String(ref.mimeType||"").startsWith("video/");
@@ -279,8 +279,8 @@ async function quote(){
 function renderMem(){
   const me=memOf();
   $("vMem").textContent=me?me.nom:"Toucher pour choisir ton dossier mémoire";
-  $("memTag").textContent=!me?"":me.statut==="prete"?"Mémoire prête · "+(me.nbMedias||0)+" médias analysés":me.statut==="erreur"?"Erreur d'analyse : "+String(me.note||""):"Analyse en attente : écris « lance la file » à Claude";
-  $("ficheBox").hidden=!(me&&me.fiche);$("fiche").textContent=me&&me.fiche?me.fiche:"";
+  $("memTag").textContent=!me?"":me.statut==="prete"?"Mémoire prête · "+(me.nbMedias||0)+(me.nbDossier?" fichiers sur "+me.nbDossier:" médias")+" analysés · "+((me.refs||[]).length)+" références":me.statut==="erreur"?"Erreur d'analyse : "+String(me.note||""):"Analyse en attente : écris « lance la file » à Claude";
+  $("ficheBox").hidden=!(me&&me.fiche);$("fiche").textContent=me&&me.fiche?me.fiche+(me.note?"\n\n"+me.note:""):"";
   $("srcTag").textContent=st.src?(st.sync[st.src.id]?"Déjà sur Higgsfield":"Sera transférée au lancement"):"";
   const list=Object.values(st.mems);
   $("memsKnown").innerHTML=st.slot==="mem"&&list.length?list.map(x=>`<li class="open" data-mem="${esc(x.id)}"><span class="ic i">MEM</span><span class="fn">${esc(x.nom)}</span><span class="fm">${esc(x.statut==="prete"?"Prête":"En attente")}</span></li>`).join(""):"";}
@@ -375,7 +375,7 @@ async function relaunch(jid,btn){
   try{
     if(me&&me.statut==="prete"&&vid&&Array.isArray(me.refs)&&me.refs.length){
       const gj=String(params.model||"").startsWith("hf_mult_");
-      params.medias=[...me.refs.filter(x=>x&&x.mediaId&&x.type!=="video").slice(0,gj?4:3).map(x=>({role:gj?"image":"image_references",value:x.mediaId})),{role:gj?"video":"video_references",value:vid}];
+      params.medias=[...me.refs.filter(x=>x&&x.mediaId&&x.type!=="video").slice(0,gj?10:3).map(x=>({role:gj?"image":"image_references",value:x.mediaId})),{role:gj?"video":"video_references",value:vid}];
       msg("Relance envoyée à Higgsfield…");
       const ok=await launch(params,base);
       msg(ok?"Relance lancée, suis-la juste en dessous.":"Higgsfield n'a pas relancé la vidéo (détail sur la carte).",!ok);
