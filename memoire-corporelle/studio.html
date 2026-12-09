@@ -275,7 +275,18 @@ function refresh(){
   clearTimeout(costT);costT=setTimeout(quote,350);}
 async function quote(){
   if(!mcp||!st.model)return;const me=memOf();
-  if(st.src&&!(me&&me.statut==="prete"&&st.sync[st.src.id])){$("cost").textContent="✦ prix après transfert";return;}
+  if(st.src&&!(me&&me.statut==="prete"&&st.sync[st.src.id])){
+    // Vidéo pas encore sur Higgsfield : prix au maximum (sortie plafonnée à 15 s), calculé à partir d'une vidéo déjà transférée dont on connaît la durée.
+    const refId=Object.keys(st.dur||{}).find(k=>st.sync[k]);
+    if(!refId){$("cost").textContent="✦ prix après transfert";return;}
+    const p=buildParams(false);delete p.folder_id;const vr=mediaFor(st.model,st.src,"src");if(!vr||!vr.role){$("cost").textContent="✦ —";return;}p.medias=[{role:vr.role,value:st.sync[refId]}];
+    $("cost").textContent="✦ …";
+    try{const r=await mcp.callTool(HF,"estimate_video_cost",{params:p},{cache:{staleTime:300000,gcTime:600000}});
+      const c=r.payload&&r.payload.cost;
+      if(c&&typeof c.credits==="number"){const mx=Math.ceil(c.credits/st.dur[refId]*15);st.maxCost=mx;$("cost").textContent="✦ max "+mx.toLocaleString("fr-FR");}
+      else $("cost").textContent="✦ prix après transfert";}
+    catch(e){$("cost").textContent="✦ prix après transfert";}
+    return;}
   const p=buildParams(true);delete p.folder_id;
   $("cost").textContent="✦ …";
   try{const r=await mcp.callTool(HF,"estimate_video_cost",{params:p},{cache:{staleTime:300000,gcTime:600000}});
@@ -373,7 +384,7 @@ async function generate(){
   const base={modele:m.id,modeleNom:m.name,params:p,memoireId:st.memId,refNom:me?me.nom:"",inspNom:st.src?st.src.title:"",inspId:st.src?st.src.id:"",inspMime:st.src?st.src.mimeType:"",inspParentId:st.src?st.src.parentId||"":"",resultats:[],note:"",creeLe:new Date().toISOString()};
   $("gen").disabled=true;
   try{
-    if(needSync){hideConfirm();await db.collection("jobs").add({...base,statut:"transfert"});
+    if(needSync){hideConfirm();await db.collection("jobs").add({...base,statut:"transfert",...(typeof st.maxCost==="number"&&$("cost").textContent.includes("max")?{coutMax:st.maxCost}:{})});
       msg("✓ Vidéo ajoutée juste en dessous. Première utilisation de ces fichiers : écris « lance la file » à Claude. Il les transfère vers Higgsfield, calcule le prix exact et l'affiche sur la carte : rien n'est dépensé avant que tu confirmes.");}
     else{msg("");await askConfirm(p,base,null,"Coût de cette génération ("+m.name+")");}
   }catch(e){msg(e.code==="tool_error"?"Higgsfield a refusé : "+String(e.message||"").slice(0,220):errText(e,HF),true);}
@@ -428,7 +439,7 @@ function renderLive(){
     if(s==="termine"&&url)media=`<video src="${esc(url)}" controls playsinline loop preload="metadata" data-fallback="${esc(url)}"></video>`;
     else if(s==="erreur")media=`<span class="badge err">✕ Échec</span><span class="elapsed">${esc(j.note||"Higgsfield n'a pas pu générer la vidéo.")}</span>`;
     else if(s==="a_confirmer")media=`<span class="badge">✦ Prêt à générer</span><span class="elapsed">Coût : ${typeof j.cout==="number"?fmt(j.cout)+" crédits":"inconnu"}${typeof st.balance==="number"?" · Solde : "+fmt(st.balance):""}</span>`;
-    else if(s==="transfert")media=`<span class="badge"><span class="spin"></span>En attente de transfert</span><span class="elapsed">Écris « lance la file » à Claude</span>`;
+    else if(s==="transfert")media=`<span class="badge"><span class="spin"></span>En attente de transfert</span><span class="elapsed">Écris « lance la file » à Claude${typeof j.coutMax==="number"?" · max "+fmt(j.coutMax)+" crédits, prix exact après transfert":""}</span>`;
     else media=`<span class="badge"><span class="spin"></span>Génération en cours</span><span class="elapsed" data-since="${esc(j.creeLe||"")}">${j.creeLe?ago(j.creeLe):""}</span>`;
     const acts=s==="a_confirmer"?`<div class="lacts"><button class="ok2" type="button" data-go="${esc(j.id)}">Générer · ✦ ${typeof j.cout==="number"?fmt(j.cout):"?"}</button><button class="ko2" type="button" data-del="${esc(j.id)}">Annuler</button></div>`:s==="erreur"?`<div class="lacts"><button class="ok2" type="button" data-retry="${esc(j.id)}">↻ Relancer</button><button class="ko2" type="button" data-del="${esc(j.id)}">Retirer</button></div>`:s==="termine"?`<div class="lacts"><button class="ok2" type="button" data-ok="${esc(j.id)}">✓ Valider</button><button class="ko2" type="button" data-ko="${esc(j.id)}">✕ Erreur</button>${url?`<a class="dl2" href="${esc(url)}" target="_blank" rel="noopener">Ouvrir</a>`:""}</div>`:"";
     return `<article class="lcard"><div class="lmedia${/^16:9|^4:3|^21:9/.test(ar)?" wide":""}">${media}</div><div class="lfoot"><span class="lic">🎞</span><div class="ltxt"><div class="ltitle">${esc(String(p.prompt||j.inspNom||"Vidéo").split("\n")[0])}</div><div class="lmeta">${meta}</div></div></div>${acts}</article>`;}).join("");
@@ -502,7 +513,7 @@ $("prompt").addEventListener("input",()=>{clearTimeout(costT);costT=setTimeout(r
   const timer=setTimeout(()=>{if($("jobs").textContent.includes("Chargement"))$("jobs").innerHTML=`<tr><td colspan="5" class="empty">Les données ne répondent pas encore.</td></tr>`;},10000);
   try{st.memId=localStorage.getItem("msc_mem")||"";}catch(e){}
   db.collection("memoires").onSnapshot(s=>{st.mems={};s.docs.forEach(x=>{st.mems[x.id]={id:x.id,...x.data()};});refresh();},()=>{});
-  db.collection("sync").onSnapshot(s=>{st.sync={};s.docs.forEach(x=>{const v=x.data()||{};if(v.mediaId)st.sync[x.id]=v.mediaId;});refresh();},()=>{});
+  db.collection("sync").onSnapshot(s=>{st.sync={};st.dur={};s.docs.forEach(x=>{const v=x.data()||{};if(v.mediaId){st.sync[x.id]=v.mediaId;if(typeof v.duree==="number"&&v.duree>0)st.dur[x.id]=v.duree;}});refresh();},()=>{});
   db.collection("jobs").orderBy("creeLe","desc").limit(100).onSnapshot(s=>{clearTimeout(timer);st.jobs=s.docs.map(x=>({id:x.id,...x.data()}));renderJobs();poll();},e=>{clearTimeout(timer);$("jobs").innerHTML=`<tr><td colspan="5" class="empty">Productions indisponibles (${esc(e.code)}).</td></tr>`;});
 })();
 }
