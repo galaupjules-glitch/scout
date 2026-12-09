@@ -44,6 +44,9 @@ textarea:focus{outline:none}
 .gen:disabled{opacity:.5;cursor:not-allowed}
 .msg{font-size:14px;color:var(--mute);margin:0;padding:0 6px}
 .msg.err{color:var(--red)}
+.confirm{background:var(--card2);border:1px solid var(--lime);border-radius:16px;padding:14px 16px;display:grid;gap:10px}
+.confirm .cf-t{font-size:13px;color:var(--mute)}.confirm .cf-p{font-size:22px;font-weight:700;color:var(--ink)}.confirm .cf-s{font-size:13px;color:var(--mute)}.confirm .cf-s.err{color:var(--red)}
+.confirm .cf-a{display:flex;gap:8px;flex-wrap:wrap}.confirm button{border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}.confirm .cf-go{background:var(--lime);color:var(--limeink)}.confirm .cf-go:disabled{opacity:.5;cursor:not-allowed}.confirm .cf-no{background:var(--card);color:var(--ink)}
 .new{background:#2c3311;color:var(--lime);font-size:12px;font-weight:600;border-radius:6px;padding:2px 6px;margin-left:6px}
 .dsheet{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:6;display:grid;place-items:center;padding:16px}
 .drive{background:var(--card);border-radius:22px;padding:18px;width:min(640px,100%);max-height:88vh;display:flex;flex-direction:column}
@@ -102,7 +105,7 @@ td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .ok{background:var(--lime);color:var(--limeink)}.ko{background:#3a2422;color:var(--red)}.again{background:var(--card2);color:var(--ink)}
 .why{width:100%;margin-top:8px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--ink);font:15px Inter,sans-serif;padding:8px 10px;min-height:40px}
 .dl{display:block;margin-top:6px;font-size:14px}
-.st.transfert{color:#f2c14e}.st.en_cours{color:#9db7ff}.st.termine{color:var(--ok)}.st.erreur{color:var(--red)}
+.st.a_confirmer{color:var(--lime)}.st.transfert{color:#f2c14e}.st.en_cours{color:#9db7ff}.st.termine{color:var(--ok)}.st.erreur{color:var(--red)}
 a{color:var(--lime)}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:end center;z-index:5;padding:16px}
 .sheet>div{background:var(--card);border-radius:22px;width:min(560px,100%);max-height:80vh;display:flex;flex-direction:column}
@@ -165,6 +168,7 @@ Même résolution, même netteté et même fluidité que la vidéo d'origine. Au
       <div class="box btnrow"><button class="round" id="minus" type="button" aria-label="Moins">−</button><span class="val" id="vCount" style="font-size:18px">1 génération</span><button class="round" id="plus" type="button" aria-label="Plus">+</button></div>
       <button class="gen" id="gen" type="button" disabled>Générer <span id="cost">✦ —</span></button>
       <p class="msg" id="msg"></p>
+      <div class="confirm" id="confirm" hidden></div>
       <div class="live" id="live" aria-live="polite"></div>
     </section>
 
@@ -197,7 +201,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const qs=s=>String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
 const st={mems:{},memId:"",models:[],model:null,count:1,sound:true,slot:"mem",mem:null,src:null,path:[{id:"root",title:"Mon Drive"}],sync:{},jobs:[]};
 let mcp=null,db=null,costT=0,pollT=0;
-const LABEL={transfert:"Transfert en attente",en_cours:"En cours",termine:"À vérifier",erreur:"Erreur",valide:"Validée",rejete:"Refusée"};
+const LABEL={a_confirmer:"Prix à confirmer",transfert:"Transfert en attente",en_cours:"En cours",termine:"À vérifier",erreur:"Erreur",valide:"Validée",rejete:"Refusée"};
 
 function errText(e,s){const c=e&&e.code;
   if(c==="server_not_connected")return "Ajoute le connecteur "+s+" dans claude.ai, Réglages, Connecteurs.";
@@ -270,7 +274,9 @@ function refresh(){
   renderMem();
   clearTimeout(costT);costT=setTimeout(quote,350);}
 async function quote(){
-  if(!mcp||!st.model)return;const p=buildParams(true);delete p.folder_id;
+  if(!mcp||!st.model)return;const me=memOf();
+  if(st.src&&!(me&&me.statut==="prete"&&st.sync[st.src.id])){$("cost").textContent="✦ prix après transfert";return;}
+  const p=buildParams(true);delete p.folder_id;
   $("cost").textContent="✦ …";
   try{const r=await mcp.callTool(HF,"estimate_video_cost",{params:p},{cache:{staleTime:300000,gcTime:600000}});
     const c=r.payload&&r.payload.cost;$("cost").textContent="✦ "+(c&&typeof c.credits==="number"?c.credits.toLocaleString("fr-FR"):"au lancement");}
@@ -328,13 +334,38 @@ function pick(id){
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function jobIdsOf(pl){const out=new Set();const arr=pl&&(pl.results||pl.jobs||pl.items);if(Array.isArray(arr))arr.forEach(x=>{const v=x&&(x.id||x.job_id);if(typeof v==="string"&&UUID.test(v))out.add(v);});if(pl&&typeof pl.id==="string"&&UUID.test(pl.id))out.add(pl.id);uuids(pl,out);return [...out];}
 function uuids(o,out=new Set(),key=""){if(!o)return out;if(typeof o==="string"){if(/job/i.test(key)&&/^[0-9a-f-]{36}$/i.test(o))out.add(o);}else if(Array.isArray(o))o.forEach(x=>uuids(x,out,key));else if(typeof o==="object")for(const k in o){const v=o[k];if((k==="id"&&/job/i.test(key))||/job_?id/i.test(k)){if(typeof v==="string"&&/^[0-9a-f-]{36}$/i.test(v))out.add(v);}uuids(v,out,/jobs?/i.test(k)?k:key);}return out;}
-async function launch(params,base){
+async function launch(params,base,docId){
   const r=await mcp.callTool(HF,"generate_video",{params:{...params,use_unlim:false},context:"Recast a reference person into an inspiration video from the Mémoire Corporelle studio."});
   const pl=r.payload||{};const ids=jobIdsOf(pl);
   const why=ids.length?"":String(pl.error||pl.message||(pl.unlim_choice?"Higgsfield demande un choix de paiement.":"Réponse Higgsfield sans identifiant de génération.")).slice(0,200);
-  await db.collection("jobs").add({...base,params,statut:ids.length?"en_cours":"erreur",jobIds:ids,note:why,creeLe:new Date().toISOString()});
+  const rec={...base,params,statut:ids.length?"en_cours":"erreur",jobIds:ids,note:why,creeLe:new Date().toISOString()};
+  if(docId)await db.collection("jobs").doc(docId).update(rec);else await db.collection("jobs").add(rec);
   mcp.invalidate(HF,"balance").catch(()=>{});
   return ids.length;}
+let pending=null;
+const fmt=n=>Number(n).toLocaleString("fr-FR");
+async function estimate(params){const p={...params};delete p.folder_id;delete p.use_unlim;
+  const r=await mcp.callTool(HF,"estimate_video_cost",{params:p},{cache:false});const c=r.payload&&r.payload.cost;return c&&typeof c.credits==="number"?c.credits:null;}
+function hideConfirm(){pending=null;$("confirm").hidden=true;$("confirm").innerHTML="";}
+async function askConfirm(params,base,docId,what){
+  const el=$("confirm");pending=null;el.hidden=false;
+  el.innerHTML=`<div class="cf-t">Calcul du prix…</div>`;
+  let cost=null;try{cost=await estimate(params);}catch(e){}
+  try{await mcp.invalidate(HF,"balance");}catch(e){}
+  const bal=st.balance,short=cost!=null&&bal!=null&&bal<cost;
+  pending={params,base,docId,cost};
+  el.innerHTML=`<div class="cf-t">${esc(what||"Coût de cette génération")}</div>
+    <div class="cf-p">${cost!=null?"✦ "+fmt(cost)+" crédits":"Prix indisponible"}</div>
+    <div class="cf-s${short?" err":""}">${bal!=null?"Solde actuel : "+fmt(bal)+" crédits"+(cost!=null?(short?" · crédits insuffisants":" · après génération : "+fmt(bal-cost)):""):"Solde inconnu"}${cost==null?" · Higgsfield n'a pas donné de prix, la génération peut quand même être lancée.":""}</div>
+    <div class="cf-a"><button class="cf-go" type="button" id="cfGo"${short?" disabled":""}>Confirmer et générer${cost!=null?" · ✦ "+fmt(cost):""}</button><button class="cf-no" type="button" id="cfNo">Annuler</button></div>`;
+  try{el.scrollIntoView({behavior:"smooth",block:"nearest"});}catch(e){}}
+async function confirmGo(btn){
+  if(!pending)return;const {params,base,docId,cost}=pending;
+  if(btn)btn.disabled=true;hideConfirm();msg("Envoi à Higgsfield…");
+  try{const ok=await launch(params,{...base,cout:cost},docId);
+    msg(ok?"Génération lancée"+(cost!=null?" ("+fmt(cost)+" crédits)":"")+", suis-la juste en dessous.":"Higgsfield n'a pas lancé la vidéo (détail sur la carte en dessous).",!ok);}
+  catch(e){msg(e.code==="tool_error"?"Higgsfield a refusé : "+String(e.message||"").slice(0,220):errText(e,HF),true);}
+  refresh();}
 async function generate(){
   const p=buildParams(true),m=st.model;
   const me=memOf();
@@ -342,12 +373,9 @@ async function generate(){
   const base={modele:m.id,modeleNom:m.name,params:p,memoireId:st.memId,refNom:me?me.nom:"",inspNom:st.src?st.src.title:"",inspId:st.src?st.src.id:"",inspMime:st.src?st.src.mimeType:"",inspParentId:st.src?st.src.parentId||"":"",resultats:[],note:"",creeLe:new Date().toISOString()};
   $("gen").disabled=true;
   try{
-    if(needSync){await db.collection("jobs").add({...base,statut:"transfert"});
-      msg("✓ Vidéo ajoutée juste en dessous. Première utilisation de ces fichiers : écris « lance la file » à Claude pour les transférer du Drive vers Higgsfield. Ensuite, Générer créera la vidéo directement.");
-      }
-    else{msg("Envoi à Higgsfield…");
-      const ok=await launch(p,base);
-      msg(ok?"Génération lancée, suis-la juste en dessous. Les crédits se mettent à jour.":"Higgsfield n'a pas lancé la vidéo (détail sur la carte en dessous).",!ok);}
+    if(needSync){hideConfirm();await db.collection("jobs").add({...base,statut:"transfert"});
+      msg("✓ Vidéo ajoutée juste en dessous. Première utilisation de ces fichiers : écris « lance la file » à Claude. Il les transfère vers Higgsfield, calcule le prix exact et l'affiche sur la carte : rien n'est dépensé avant que tu confirmes.");}
+    else{msg("");await askConfirm(p,base,null,"Coût de cette génération ("+m.name+")");}
   }catch(e){msg(e.code==="tool_error"?"Higgsfield a refusé : "+String(e.message||"").slice(0,220):errText(e,HF),true);}
   refresh();}
 function firstUrl(o){if(!o)return "";if(typeof o==="string")return /^https:\/\/\S+$/.test(o)?o:"";if(typeof o==="object")for(const k of Object.keys(o)){const u=firstUrl(o[k]);if(u)return u;}return "";}
@@ -376,26 +404,33 @@ async function relaunch(jid,btn){
     if(me&&me.statut==="prete"&&vid&&Array.isArray(me.refs)&&me.refs.length){
       const gj=String(params.model||"").startsWith("hf_mult_");
       params.medias=[...me.refs.filter(x=>x&&x.mediaId&&x.type!=="video").slice(0,gj?10:3).map(x=>({role:gj?"image":"image_references",value:x.mediaId})),{role:gj?"video":"video_references",value:vid}];
-      msg("Relance envoyée à Higgsfield…");
-      const ok=await launch(params,base);
-      msg(ok?"Relance lancée, suis-la juste en dessous.":"Higgsfield n'a pas relancé la vidéo (détail sur la carte).",!ok);
-      try{window.scrollTo({top:$("gen").getBoundingClientRect().top+scrollY-80,behavior:"smooth"});}catch(e){}}
+      msg("");await askConfirm(params,base,null,"Coût de la relance");}
     else{await db.collection("jobs").add({...base,params,statut:"transfert",creeLe:new Date().toISOString()});msg("Relance ajoutée. Écris « lance la file » à Claude pour transférer les fichiers.");}
   }catch(e){msg(e.code==="tool_error"?"Higgsfield a refusé : "+String(e.message||"").slice(0,220):errText(e,HF),true);}
   if(btn)btn.disabled=false;}
+async function goJob(jid,btn){
+  const j=st.jobs.find(x=>x.id===jid);if(!j||j.statut!=="a_confirmer")return;
+  if(typeof j.cout==="number"&&typeof st.balance==="number"&&st.balance<j.cout){msg("Crédits insuffisants : il faut "+fmt(j.cout)+" crédits, tu en as "+fmt(st.balance)+".",true);return;}
+  const {id,...rest}=j;const params={...(rest.params||{})};delete params.use_unlim;
+  if(btn)btn.disabled=true;msg("Envoi à Higgsfield…");
+  try{const ok=await launch(params,{...rest,jobIds:[],resultats:[],note:""},id);
+    msg(ok?"Génération lancée"+(typeof j.cout==="number"?" ("+fmt(j.cout)+" crédits)":"")+", suis-la juste en dessous.":"Higgsfield n'a pas lancé la vidéo (détail sur la carte).",!ok);}
+  catch(e){msg(e.code==="tool_error"?"Higgsfield a refusé : "+String(e.message||"").slice(0,220):errText(e,HF),true);if(btn)btn.disabled=false;}
+  refresh();}
 function ago(t){const s=Math.max(0,Math.round((Date.now()-new Date(t).getTime())/1000));return s<60?s+" s":Math.floor(s/60)+" min "+String(s%60).padStart(2,"0")+" s";}
 function renderLive(){
   const el=$("live");if(!el)return;
-  const list=st.jobs.filter(j=>["transfert","en_cours","termine","erreur"].includes(String(j.statut))).slice(0,3);
+  const list=st.jobs.filter(j=>["a_confirmer","transfert","en_cours","termine","erreur"].includes(String(j.statut))).slice(0,3);
   el.innerHTML=list.map(j=>{const s=String(j.statut),p=j.params||{},ar=String(p.aspect_ratio||"9:16");
     const meta=[j.modeleNom||j.modele,ar,p.resolution,p.duration?p.duration+" s":""].filter(Boolean).map(esc).join(", ");
     const url=(j.resultats||[]).find(u=>/^https:\/\//.test(u));
     let media;
     if(s==="termine"&&url)media=`<video src="${esc(url)}" controls playsinline loop preload="metadata" data-fallback="${esc(url)}"></video>`;
     else if(s==="erreur")media=`<span class="badge err">✕ Échec</span><span class="elapsed">${esc(j.note||"Higgsfield n'a pas pu générer la vidéo.")}</span>`;
+    else if(s==="a_confirmer")media=`<span class="badge">✦ Prêt à générer</span><span class="elapsed">Coût : ${typeof j.cout==="number"?fmt(j.cout)+" crédits":"inconnu"}${typeof st.balance==="number"?" · Solde : "+fmt(st.balance):""}</span>`;
     else if(s==="transfert")media=`<span class="badge"><span class="spin"></span>En attente de transfert</span><span class="elapsed">Écris « lance la file » à Claude</span>`;
     else media=`<span class="badge"><span class="spin"></span>Génération en cours</span><span class="elapsed" data-since="${esc(j.creeLe||"")}">${j.creeLe?ago(j.creeLe):""}</span>`;
-    const acts=s==="erreur"?`<div class="lacts"><button class="ok2" type="button" data-retry="${esc(j.id)}">↻ Relancer</button><button class="ko2" type="button" data-del="${esc(j.id)}">Retirer</button></div>`:s==="termine"?`<div class="lacts"><button class="ok2" type="button" data-ok="${esc(j.id)}">✓ Valider</button><button class="ko2" type="button" data-ko="${esc(j.id)}">✕ Erreur</button>${url?`<a class="dl2" href="${esc(url)}" target="_blank" rel="noopener">Ouvrir</a>`:""}</div>`:"";
+    const acts=s==="a_confirmer"?`<div class="lacts"><button class="ok2" type="button" data-go="${esc(j.id)}">Générer · ✦ ${typeof j.cout==="number"?fmt(j.cout):"?"}</button><button class="ko2" type="button" data-del="${esc(j.id)}">Annuler</button></div>`:s==="erreur"?`<div class="lacts"><button class="ok2" type="button" data-retry="${esc(j.id)}">↻ Relancer</button><button class="ko2" type="button" data-del="${esc(j.id)}">Retirer</button></div>`:s==="termine"?`<div class="lacts"><button class="ok2" type="button" data-ok="${esc(j.id)}">✓ Valider</button><button class="ko2" type="button" data-ko="${esc(j.id)}">✕ Erreur</button>${url?`<a class="dl2" href="${esc(url)}" target="_blank" rel="noopener">Ouvrir</a>`:""}</div>`:"";
     return `<article class="lcard"><div class="lmedia${/^16:9|^4:3|^21:9/.test(ar)?" wide":""}">${media}</div><div class="lfoot"><span class="lic">🎞</span><div class="ltxt"><div class="ltitle">${esc(String(p.prompt||j.inspNom||"Vidéo").split("\n")[0])}</div><div class="lmeta">${meta}</div></div></div>${acts}</article>`;}).join("");
   el.querySelectorAll("video[data-fallback]").forEach(v=>v.addEventListener("error",()=>{const a=document.createElement("a");a.href=v.dataset.fallback;a.target="_blank";a.rel="noopener";a.textContent="▶ Voir la vidéo terminée";a.className="badge";a.style.position="static";v.replaceWith(a);},{once:true}));}
 setInterval(()=>{document.querySelectorAll("#live [data-since]").forEach(x=>{if(x.dataset.since)x.textContent=ago(x.dataset.since);});},1000);
@@ -408,6 +443,7 @@ function renderJobs(){
     let res=links||`<span style="color:var(--mute)">${esc(j.note||"—")}</span>`;
     if(s==="termine")res+=`<div class="acts"><button class="ok" type="button" data-ok="${esc(j.id)}">✓ Valider</button><button class="ko" type="button" data-ko="${esc(j.id)}">✕ Erreur</button></div>`;
     if(s==="valide")res+=/^https:\/\//.test(j.driveUrl||"")?`<a class="dl" href="${esc(j.driveUrl)}" target="_blank" rel="noopener">Ouvrir dans le Drive</a>${/^https:\/\//.test(j.driveFolderUrl||"")?`<a class="dl" href="${esc(j.driveFolderUrl)}" target="_blank" rel="noopener">Dossier Validées</a>`:""}`:`<span class="dl" style="color:var(--mute)">Dépôt Drive en attente : écris « lance la file » à Claude</span>`;
+    if(s==="a_confirmer")res=`<span>Coût : ${typeof j.cout==="number"?"✦ "+fmt(j.cout)+" crédits":"inconnu"}</span><div class="acts"><button class="ok" type="button" data-go="${esc(j.id)}">Générer · ✦ ${typeof j.cout==="number"?fmt(j.cout):"?"}</button><button class="ko" type="button" data-del="${esc(j.id)}">Annuler</button></div>`;
     if(s==="erreur")res+=`<div class="acts"><button class="again" type="button" data-retry="${esc(j.id)}">Relancer</button><button class="ko" type="button" data-del="${esc(j.id)}">Retirer</button></div>`;
     if(s==="rejete")res+=`<input class="why" type="text" data-why="${esc(j.id)}" placeholder="Qu'est-ce qui ne va pas ? (visage, corps, décor…)" value="${esc(j.raison||"")}"><div class="acts"><button class="again" type="button" data-retry="${esc(j.id)}">Relancer</button><button class="ok" type="button" data-ok="${esc(j.id)}">Finalement valider</button></div>`;
     return `<tr><td data-l="Inspiration">${esc(j.inspNom||"—")}</td><td data-l="Référence">${esc(j.refNom||"—")}</td><td data-l="Modèle">${esc(j.modeleNom||j.modele)}</td><td data-l="Statut"><span class="st ${esc(s)}">${esc(LABEL[s]||s)}</span></td><td data-l="Résultat">${res}</td></tr>`;}).join("");}
@@ -415,6 +451,7 @@ function renderJobs(){
 /* ---------- Events ---------- */
 document.addEventListener("click",e=>{
   const b=e.target.closest("button,li[data-open],li[data-mem]");if(!b)return;
+  if(pending&&(["sound","minus","plus","tMem","tSrc"].includes(b.id)||b.dataset.m||b.dataset.pick||b.dataset.mem||b.id==="useBtn")){hideConfirm();msg("Réglages modifiés : appuie à nouveau sur Générer pour voir le nouveau prix.");}
   if(b.id==="tMem"){setSlot("mem");openDrive();}else if(b.id==="tSrc"){setSlot("src");openDrive();}
   else if(b.id==="dclose")$("dsheet").hidden=true;
   else if(b.id==="sound"){st.sound=!st.sound;refresh();}
@@ -423,6 +460,9 @@ document.addEventListener("click",e=>{
   else if(b.id==="modelBtn")openSheet();
   else if(b.dataset.m){const m=st.models.find(x=>x.id===b.dataset.m);$("sheet").hidden=true;if(m)applyModel(m);}
   else if(b.id==="gen")generate();
+  else if(b.id==="cfGo")confirmGo(b);
+  else if(b.id==="cfNo"){hideConfirm();msg("Génération annulée, aucun crédit dépensé.");}
+  else if(b.dataset.go&&db)goJob(b.dataset.go,b);
   else if(b.id==="dqBtn")searchDrive();
   else if(b.dataset.crumb){st.path=st.path.slice(0,Number(b.dataset.crumb)+1);$("dq").value="";openFolder();}
   else if(b.dataset.open){st.path.push({id:b.dataset.open,title:b.dataset.title});openFolder();}
@@ -430,7 +470,7 @@ document.addEventListener("click",e=>{
   else if(b.dataset.ok&&db)db.collection("jobs").doc(b.dataset.ok).update({statut:"valide",drive:"a_deposer",valideLe:new Date().toISOString()}).catch(err=>msg("Validation impossible : "+(err.message||err.code),true));
   else if(b.dataset.ko&&db)db.collection("jobs").doc(b.dataset.ko).update({statut:"rejete"}).catch(err=>msg("Mise à jour impossible : "+(err.message||err.code),true));
   else if(b.dataset.retry&&db)relaunch(b.dataset.retry,b);
-  else if(b.dataset.del&&db){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Confirmer ?";setTimeout(()=>{if(b.isConnected){b.dataset.sure="";b.textContent="Retirer";}},4000);}else db.collection("jobs").doc(b.dataset.del).delete().catch(err=>msg("Suppression impossible : "+(err.message||err.code),true));}
+  else if(b.dataset.del&&db){if(b.dataset.sure!=="1"){const t0=b.textContent;b.dataset.sure="1";b.textContent="Confirmer ?";setTimeout(()=>{if(b.isConnected){b.dataset.sure="";b.textContent=t0;}},4000);}else db.collection("jobs").doc(b.dataset.del).delete().catch(err=>msg("Suppression impossible : "+(err.message||err.code),true));}
   else if(b.id==="useBtn"){const c=st.path[st.path.length-1];chooseMemory(c.id,c.title);}
   else if(b.dataset.mem)chooseMemory(b.dataset.mem,(st.mems[b.dataset.mem]||{}).nom||"");
 });
@@ -442,12 +482,13 @@ $("dq").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();se
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.why&&db)db.collection("jobs").doc(t.dataset.why).update({raison:t.value.slice(0,500)}).catch(()=>{});});
 $("prompt").addEventListener("input",()=>{clearTimeout(costT);costT=setTimeout(refresh,600);});
 
+["input","change"].forEach(t=>document.addEventListener(t,e=>{if(pending&&!e.target.closest("#confirm,#dsheet")){hideConfirm();msg("Réglages modifiés : appuie à nouveau sur Générer pour voir le nouveau prix.");}}));
 /* ---------- Boot ---------- */
 (async()=>{
   const [m,d]=await Promise.all([claude.use("mcp").catch(()=>null),claude.use("db").catch(()=>null)]);mcp=m;db=d;
   if(!mcp){$("credits").innerHTML="Crédits <b>indisponibles ici</b>";$("modelName").textContent="Connecteurs indisponibles";$("files").innerHTML=`<li class="empty">Ouvre cette page sur claude.ai pour accéder au Drive.</li>`;return;}
   mcp.watchTool(HF,"balance",null,ev=>{
-    if(ev.type==="data"){const p=ev.result.payload||{};$("credits").innerHTML="Crédits <b>"+esc(typeof p.credits==="number"?p.credits.toLocaleString("fr-FR"):"?")+"</b>";}
+    if(ev.type==="data"){const p=ev.result.payload||{};st.balance=typeof p.credits==="number"?p.credits:null;$("credits").innerHTML="Crédits <b>"+esc(typeof p.credits==="number"?p.credits.toLocaleString("fr-FR"):"?")+"</b>";}
     else $("credits").innerHTML="Crédits <b>"+esc(ev.error.code==="server_not_connected"||ev.error.code==="needs_reauth"?"Higgsfield non connecté":"indisponibles")+"</b>";
   },{refetchInterval:30000});
   try{const r=await mcp.callTool(HF,"models_explore",{action:"list",type:"video",limit:60,context:"Model picker for the Mémoire Corporelle studio."},{cache:{staleTime:3600000,gcTime:86400000}});
