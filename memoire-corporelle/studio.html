@@ -367,6 +367,7 @@ function pvParams(inspId,memId){
   const refs=(me.refs||[]).filter(x=>x&&x.mediaId&&x.type!=="video").slice(0,9);
   const prompt="Image 1 est une image extraite d'une vidéo. Remplace la personne de l'image 1 par la personne des autres images de référence : même visage, mêmes cheveux, même teint et grain de peau, même morphologie, mêmes tatouages. Garde exactement la même pose, le même cadrage, la même tenue (vêtements, accessoires, couleurs), la même lumière et le même décor que l'image 1. Rendu photo réaliste et naturel."+(me.fiche?"\n\nFiche physique : "+String(me.fiche):"");
   return {model:PV_MODEL,prompt:prompt.slice(0,3900),resolution:"2k",aspect_ratio:"auto",count:1,folder_id:FOLDER,medias:[{role:"image_references",value:fr},...refs.map(x=>({role:"image_references",value:x.mediaId}))]};}
+function imgFallback(root){root.querySelectorAll("img[data-fallback]").forEach(im=>im.addEventListener("error",()=>{const a=document.createElement("a");a.href=im.dataset.fallback;a.target="_blank";a.rel="noopener";a.textContent="▶ Voir l'aperçu";a.className="badge";a.style.position="static";im.replaceWith(a);},{once:true}));}
 function canPreview(inspId,memId){return !!(st.frame[inspId]&&st.mems[memId]&&st.mems[memId].statut==="prete");}
 async function pvCost(p){try{const q={...p};delete q.folder_id;const r=await mcp.callTool(HF,"estimate_image_cost",{params:q},{cache:{staleTime:600000,gcTime:900000}});const c=r.payload&&r.payload.cost;return c&&typeof c.credits==="number"?c.credits:null;}catch(e){return null;}}
 async function preview(inspId,memId,goJobId){
@@ -383,8 +384,11 @@ async function preview(inspId,memId,goJobId){
       const pl=w.payload||{},j=(pl.jobs||[])[0]||{};
       if(pl.all_terminal){url=firstUrl(j.result||j.results||j.url||j.urls||j.outputs||j);if(!url)bad=/nsfw/i.test(String(j.status))?"Bloqué par le filtre de contenu de Higgsfield.":String(j.error||j.status||"Échec de l'aperçu.");}}
     if(!url)throw {message:bad||"L'aperçu prend trop de temps, réessaie."};
+    const tgt=goJobId||(st.jobs.find(x=>x.statut==="a_confirmer"&&x.inspId===inspId&&x.memoireId===memId)||{}).id;
+    if(tgt&&db)db.collection("jobs").doc(tgt).update({apercu:url}).catch(()=>{});
     const goBtn=goJobId?`<button class="pv-go" type="button" data-go="${esc(goJobId)}">Ça me plaît, générer la vidéo</button>`:(pending?`<button class="pv-go" type="button" id="cfGo2">Ça me plaît, générer la vidéo</button>`:"");
-    el.innerHTML=`<div class="pv-t">Aperçu (image fixe) : voilà à quoi ressemblera la vidéo.</div><img src="${esc(url)}" alt="Aperçu de la personne dans la vidéo"><div class="pv-a">${goBtn}<button type="button" data-prev="${esc(inspId)}" data-pmem="${esc(memId)}"${goJobId?` data-pjob="${esc(goJobId)}"`:""}>↻ Autre aperçu</button><a href="${esc(url)}" target="_blank" rel="noopener">Ouvrir</a><button type="button" id="pvClose">Fermer</button></div>`;}
+    el.innerHTML=`<div class="pv-t">Aperçu (image fixe) : voilà à quoi ressemblera la vidéo.</div><img src="${esc(url)}" alt="Aperçu de la personne dans la vidéo" data-fallback="${esc(url)}"><div class="pv-a">${goBtn}<button type="button" data-prev="${esc(inspId)}" data-pmem="${esc(memId)}"${goJobId?` data-pjob="${esc(goJobId)}"`:""}>↻ Autre aperçu</button><a href="${esc(url)}" target="_blank" rel="noopener">Ouvrir</a><button type="button" id="pvClose">Fermer</button></div>`;
+    imgFallback(el);}
   catch(e){el.innerHTML=`<div class="pv-t" style="color:var(--red)">${esc(e.code==="tool_error"?"Higgsfield a refusé : "+String(e.message||"").slice(0,200):String(e.message||errText(e,HF)))}</div><div class="pv-a"><button type="button" id="pvClose">Fermer</button></div>`;}
   pvBusy=false;}
 const fmt=n=>Number(n).toLocaleString("fr-FR");
@@ -472,11 +476,13 @@ function renderLive(){
     let media;
     if(s==="termine"&&url)media=`<video src="${esc(url)}" controls playsinline loop preload="metadata" data-fallback="${esc(url)}"></video>`;
     else if(s==="erreur")media=`<span class="badge err">✕ Échec</span><span class="elapsed">${esc(j.note||"Higgsfield n'a pas pu générer la vidéo.")}</span>`;
+    else if(s==="a_confirmer"&&/^https:\/\//.test(j.apercu||""))media=`<img src="${esc(j.apercu)}" alt="Aperçu" data-fallback="${esc(j.apercu)}" style="width:100%;height:100%;object-fit:cover"><span class="badge">✦ Prêt à générer · ${typeof j.cout==="number"?fmt(j.cout)+" crédits":"prix inconnu"}</span>`;
     else if(s==="a_confirmer")media=`<span class="badge">✦ Prêt à générer</span><span class="elapsed">Coût : ${typeof j.cout==="number"?fmt(j.cout)+" crédits":"inconnu"}${typeof st.balance==="number"?" · Solde : "+fmt(st.balance):""}</span>`;
     else if(s==="transfert")media=`<span class="badge"><span class="spin"></span>En attente de transfert</span><span class="elapsed">Écris « lance la file » à Claude${typeof j.coutMax==="number"?" · max "+fmt(j.coutMax)+" crédits, prix exact après transfert":""}</span>`;
     else media=`<span class="badge"><span class="spin"></span>Génération en cours</span><span class="elapsed" data-since="${esc(j.creeLe||"")}">${j.creeLe?ago(j.creeLe):""}</span>`;
     const acts=s==="a_confirmer"?`<div class="lacts"><button class="ok2" type="button" data-go="${esc(j.id)}">Générer · ✦ ${typeof j.cout==="number"?fmt(j.cout):"?"}</button>${canPreview(j.inspId,j.memoireId)?`<button class="dl2" type="button" data-prev="${esc(j.inspId)}" data-pmem="${esc(j.memoireId)}" data-pjob="${esc(j.id)}">👁 Aperçu</button>`:""}<button class="ko2" type="button" data-del="${esc(j.id)}">Annuler</button></div>`:s==="erreur"?`<div class="lacts"><button class="ok2" type="button" data-retry="${esc(j.id)}">↻ Relancer</button><button class="ko2" type="button" data-del="${esc(j.id)}">Retirer</button></div>`:s==="termine"?`<div class="lacts"><button class="ok2" type="button" data-ok="${esc(j.id)}">✓ Valider</button><button class="ko2" type="button" data-ko="${esc(j.id)}">✕ Erreur</button>${url?`<a class="dl2" href="${esc(url)}" target="_blank" rel="noopener">Ouvrir</a>`:""}</div>`:"";
     return `<article class="lcard"><div class="lmedia${/^16:9|^4:3|^21:9/.test(ar)?" wide":""}">${media}</div><div class="lfoot"><span class="lic">🎞</span><div class="ltxt"><div class="ltitle">${esc(String(p.prompt||j.inspNom||"Vidéo").split("\n")[0])}</div><div class="lmeta">${meta}</div></div></div>${acts}</article>`;}).join("");
+  imgFallback(el);
   el.querySelectorAll("video[data-fallback]").forEach(v=>v.addEventListener("error",()=>{const a=document.createElement("a");a.href=v.dataset.fallback;a.target="_blank";a.rel="noopener";a.textContent="▶ Voir la vidéo terminée";a.className="badge";a.style.position="static";v.replaceWith(a);},{once:true}));}
 setInterval(()=>{document.querySelectorAll("#live [data-since]").forEach(x=>{if(x.dataset.since)x.textContent=ago(x.dataset.since);});},1000);
 function renderJobs(){
