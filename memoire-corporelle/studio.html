@@ -402,7 +402,7 @@ async function poll(){
       await db.collection("jobs").doc(j.id).update({statut:urls.length?"termine":"erreur",resultats:urls,note:bad.length?(/nsfw/i.test(String(bad[0].status))?"Bloquée par le filtre de contenu de Higgsfield (tenue trop dénudée ou pose jugée sensible). Crédits remboursés. Essaie une autre vidéo d'inspiration.":String(bad[0].error||bad[0].status||"").slice(0,200)):""});
       mcp.invalidate(HF,"balance").catch(()=>{});
     }catch(e){}}
-  pollT=setTimeout(poll,8000);}
+  pollT=setTimeout(poll,4000);}
 async function relaunch(jid,btn){
   const j=st.jobs.find(x=>x.id===jid);if(!j)return;
   const {id,...rest}=j;const why=String(j.raison||"").trim();
