@@ -351,10 +351,15 @@ function pick(id){
 /* ---------- Generate & jobs ---------- */
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function jobIdsOf(pl){const out=new Set();const arr=pl&&(pl.results||pl.jobs||pl.items);if(Array.isArray(arr))arr.forEach(x=>{const v=x&&(x.id||x.job_id);if(typeof v==="string"&&UUID.test(v))out.add(v);});if(pl&&typeof pl.id==="string"&&UUID.test(pl.id))out.add(pl.id);uuids(pl,out);return [...out];}
+function idsOf(r){const ids=jobIdsOf((r&&r.payload)||{});if(ids.length)return ids;
+  const txt=((r&&r.content)||[]).map(c=>c&&typeof c.text==="string"?c.text:"").join("\n");const out=new Set();
+  for(const m of txt.matchAll(/^\s*-\s*([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/gim))out.add(m[1]);
+  if(!out.size&&/submitted\s+\d+\s+job/i.test(txt))for(const m of txt.matchAll(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi))out.add(m[0]);
+  return [...out];}
 function uuids(o,out=new Set(),key=""){if(!o)return out;if(typeof o==="string"){if(/job/i.test(key)&&/^[0-9a-f-]{36}$/i.test(o))out.add(o);}else if(Array.isArray(o))o.forEach(x=>uuids(x,out,key));else if(typeof o==="object")for(const k in o){const v=o[k];if((k==="id"&&/job/i.test(key))||/job_?id/i.test(k)){if(typeof v==="string"&&/^[0-9a-f-]{36}$/i.test(v))out.add(v);}uuids(v,out,/jobs?/i.test(k)?k:key);}return out;}
 async function launch(params,base,docId){
   const r=await mcp.callTool(HF,"generate_video",{params:{...params,use_unlim:false},context:"Recast a reference person into an inspiration video from the Mémoire Corporelle studio."});
-  const pl=r.payload||{};const ids=jobIdsOf(pl);
+  const pl=r.payload||{};const ids=idsOf(r);
   const why=ids.length?"":String(pl.error||pl.message||(pl.unlim_choice?"Higgsfield demande un choix de paiement.":"Réponse Higgsfield sans identifiant de génération.")).slice(0,200);
   const rec={...base,params,statut:ids.length?"en_cours":"erreur",jobIds:ids,note:why,creeLe:new Date().toISOString()};
   if(docId)await db.collection("jobs").doc(docId).update(rec);else await db.collection("jobs").add(rec);
@@ -376,7 +381,7 @@ async function preview(inspId,memId,goJobId){
   pvBusy=true;el.hidden=false;el.innerHTML=`<div class="pv-t"><span class="spin"></span> Création de l'aperçu (une image, environ 30 s)…</div>`;
   try{el.scrollIntoView({behavior:"smooth",block:"nearest"});}catch(e){}
   try{const r=await mcp.callTool(HF,"generate_image",{params:{...p,use_unlim:false},context:"Still preview of a person recast before paying for the video, Mémoire Corporelle studio."});
-    const ids=jobIdsOf(r.payload||{});if(!ids.length)throw {message:String((r.payload||{}).error||(r.payload||{}).message||"Higgsfield n'a pas lancé l'aperçu.")};
+    const ids=idsOf(r);if(!ids.length)throw {message:String((r.payload||{}).error||(r.payload||{}).message||"Higgsfield n'a pas lancé l'aperçu.")};
     mcp.invalidate(HF,"balance").catch(()=>{});
     let url="",bad="";
     for(let i=0;i<16&&!url&&!bad;i++){
