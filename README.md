@@ -71,3 +71,19 @@ Ligne de commande directe : `python3 video_spoofer.py ma_video.mp4 --mode leger 
 **Application native** (recommandé) : `./build-vexa-native.sh`, puis ouvre `dist/Vexa.app` (clic droit → Ouvrir la première fois, l'app n'étant pas signée). C'est une vraie fenêtre Mac (Swift + WKWebView, `vexa-native/app/main.swift`) qui démarre et affiche son propre serveur local empaqueté — jamais d'onglet de navigateur, jamais de dépendance à internet. Chaque personne qui l'installe a sa propre vitesse, sans dépendre du réseau de qui que ce soit d'autre.
 
 Limite à garder en tête : ça change l'empreinte technique du fichier (hash, métadonnées, bitrate...), mais Instagram utilise aussi du hachage perceptuel sur l'image/le son — aucune garantie que le mode léger suffise à éviter une détection de contenu dupliqué.
+
+## Upscaler — vidéos en qualité max pour les réseaux
+
+Dépose une ou plusieurs vidéos : l'outil les analyse (« Vidéo déposée en 720p », codec, i/s, HDR...), te dit franchement si elles ont besoin d'être retouchées, pré-sélectionne la qualité conseillée (1080p = le maximum affiché par Insta, TikTok et X) et sort la vidéo finale en MP4, prête à télécharger, partager (AirDrop via Safari) ou ouvrir dans le Finder.
+
+```bash
+python3 -m pip install --user flask imageio-ffmpeg opencv-python-headless numpy
+python3 upscaler_web.py        # ou double-clique lancer-upscaler.command
+```
+
+- **Déjà en 1080p ou plus, en H.264/HEVC** → verdict « aucune retouche nécessaire » : rien à faire, publie-la telle quelle (bouton « Traiter quand même » si tu insistes).
+- **Moteur fidèle** (défaut) : agrandissement Lanczos haute précision + netteté douce, encodage quasi sans perte (H.264 CRF 15). Couleurs strictement conservées (conversion BT.601→BT.709 des vidéos SD pour éviter le décalage de teinte), HDR iPhone conservé en HEVC 10 bits, rotation respectée.
+- **Moteur IA** (optionnel) : Real-ESRGAN, reconstruit vraiment du détail. Double-clique `installer-ia-upscaler.command` une fois pour l'installer. Réglage « Intensité IA » (80 % par défaut) pour garder une peau naturelle. Plus lent, SDR uniquement.
+- Fichiers finis aussi enregistrés dans `Documents/Upscaler/sorties`.
+
+Ligne de commande : `python3 upscaler.py ma_video.mp4` (analyse + conseil), `--go` pour traiter, `--cible 2160 --moteur ia` pour forcer.

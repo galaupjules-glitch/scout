@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upscaler</title>
+<style>
+  :root {
+    --fond: #0d1420; --carte: #151f30; --carte2: #1b2840; --bord: #26354f;
+    --texte: #e8eef8; --doux: #93a3bd; --accent: #4f8cff; --accent2: #7aa8ff;
+    --vert: #2ecc8f; --orange: #ffb547; --bleu: #59b7ff; --rouge: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fond); color: var(--texte);
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  .page { max-width: 920px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: -0.02em; }
+  .sous { color: var(--doux); margin: 0 0 24px; }
+  .zone { display: block; border: 2px dashed var(--bord); border-radius: 18px; padding: 44px 20px;
+          text-align: center; cursor: pointer; background: var(--carte); transition: .15s; }
+  .zone:hover, .zone.survol { border-color: var(--accent); background: var(--carte2); }
+  .zone strong { font-size: 18px; display: block; margin-bottom: 4px; }
+  .zone span { color: var(--doux); font-size: 14px; }
+  .zone input { display: none; }
+  .ia-info { margin: 12px 0 0; font-size: 13px; color: var(--doux); }
+  .ia-info b { color: var(--texte); }
+  #liste { display: flex; flex-direction: column; gap: 18px; margin-top: 24px; }
+  .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 16px; padding: 20px; }
+  .tete { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .nom { font-weight: 600; word-break: break-all; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 600;
+           background: var(--carte2); border: 1px solid var(--bord); white-space: nowrap; }
+  .specs { color: var(--doux); font-size: 13px; margin: 6px 0 14px; }
+  .verdict { border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; border-left: 4px solid; background: var(--carte2); }
+  .verdict b { display: block; margin-bottom: 2px; }
+  .verdict p { margin: 0; color: var(--doux); font-size: 14px; }
+  .verdict ul { margin: 8px 0 0; padding-left: 18px; color: var(--doux); font-size: 13px; }
+  .v-optimale { border-color: var(--vert); } .v-optimale b { color: var(--vert); }
+  .v-conversion { border-color: var(--bleu); } .v-conversion b { color: var(--bleu); }
+  .v-upscale { border-color: var(--orange); } .v-upscale b { color: var(--orange); }
+  .label { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--doux); margin: 12px 0 6px; }
+  .choix { display: flex; flex-wrap: wrap; gap: 8px; }
+  .choix button { background: var(--carte2); color: var(--texte); border: 1px solid var(--bord); border-radius: 10px;
+                  padding: 8px 12px; font: inherit; font-size: 14px; cursor: pointer; position: relative; }
+  .choix button small { display: block; color: var(--doux); font-size: 11px; }
+  .choix button.actif { border-color: var(--accent); background: rgba(79,140,255,.15); }
+  .choix button:disabled { opacity: .35; cursor: not-allowed; }
+  .conseil { position: absolute; top: -9px; right: -6px; background: var(--vert); color: #04291b; font-size: 10px;
+             font-weight: 700; padding: 1px 6px; border-radius: 99px; }
+  .options { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; margin-top: 12px; font-size: 14px; color: var(--doux); }
+  .options input[type=range] { vertical-align: middle; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .btn { border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer;
+         background: var(--accent); color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { background: var(--accent2); }
+  .btn.second { background: var(--carte2); color: var(--texte); border: 1px solid var(--bord); }
+  .btn.second:hover { border-color: var(--accent); }
+  .barre { height: 8px; background: var(--carte2); border-radius: 99px; overflow: hidden; margin-top: 14px; }
+  .barre div { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--vert)); transition: width .4s; }
+  .etat { font-size: 13px; color: var(--doux); margin-top: 6px; }
+  video { width: 100%; max-height: 420px; border-radius: 12px; background: #000; margin-top: 14px; }
+  .erreur { color: var(--rouge); margin-top: 10px; font-size: 14px; }
+  .note { color: var(--doux); font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Upscaler</h1>
+  <p class="sous">Dépose tes vidéos : je les analyse, je te dis franchement si elles ont besoin d'être améliorées, et je les sors dans la meilleure qualité pour Insta, TikTok et X — sans toucher aux couleurs.</p>
+
+  <label class="zone" id="zone">
+    <input type="file" id="input" multiple accept="video/*,.mp4,.mov,.m4v,.avi,.mkv,.webm,.mts,.m2ts">
+    <strong>Dépose tes vidéos ici</strong>
+    <span>ou clique pour les choisir sur ton ordinateur — plusieurs à la fois possible</span>
+  </label>
+  <p class="ia-info">
+    {% if ia_dispo %}
+      Moteur IA <b>installé</b> : disponible pour les vidéos à agrandir.
+    {% else %}
+      Moteur IA <b>non installé</b> (optionnel) : double-clique <b>installer-ia-upscaler.command</b> pour l'activer. Le moteur fidèle fonctionne sans.
+    {% endif %}
+  </p>
+
+  <div id="liste"></div>
+</div>
+
+<template id="modele">
+  <div class="carte">
+    <div class="tete"><span class="nom"></span><span class="badge"></span></div>
+    <div class="specs"></div>
+    <div class="analyse-zone">
+      <div class="barre"><div></div></div><div class="etat">Envoi de la vidéo…</div>
+    </div>
+    <div class="reglages" hidden>
+      <div class="verdict"><b></b><p></p><ul></ul></div>
+      <div class="label">Qualité de sortie</div>
+      <div class="choix cibles"></div>
+      <div class="label">Moteur</div>
+      <div class="choix moteurs">
+        <button type="button" data-moteur="fidele" class="actif">Fidèle<small>rapide · rendu identique, plus net</small></button>
+        <button type="button" data-moteur="ia" {% if not ia_dispo %}disabled title="Moteur IA non installé"{% endif %}>IA (Real-ESRGAN)<small>{% if ia_dispo %}reconstruit le détail · plus lent{% else %}non installé{% endif %}</small></button>
+      </div>
+      <div class="options">
+        <label><input type="checkbox" class="nettete" checked> Netteté douce</label>
+        <label class="intensite-zone" hidden>Intensité IA <input type="range" class="intensite" min="50" max="100" value="80"> <span class="intensite-val">80 %</span></label>
+      </div>
+      <p class="note note-moteur"></p>
+      <div class="actions">
+        <button type="button" class="btn lancer">Améliorer la vidéo</button>
+        <button type="button" class="btn second retirer">Retirer</button>
+      </div>
+    </div>
+    <div class="suivi" hidden>
+      <div class="barre"><div></div></div><div class="etat"></div>
+    </div>
+    <div class="resultat" hidden>
+      <video controls playsinline preload="metadata"></video>
+      <div class="actions">
+        <a class="btn telecharger">⬇ Télécharger</a>
+        <button type="button" class="btn second partager">Partager / AirDrop</button>
+        {% if est_mac %}<button type="button" class="btn second finder">Afficher dans le Finder</button>{% endif %}
+      </div>
+      <p class="note note-resultat"></p>
+    </div>
+    <div class="erreur" hidden></div>
+  </div>
+</template>
+
+<script>
+const CIBLES = {{ cibles | tojson }};
+const zone = document.getElementById('zone');
+const input = document.getElementById('input');
+const liste = document.getElementById('liste');
+
+['dragenter', 'dragover'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.add('survol'); }));
+['dragleave', 'drop'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.remove('survol'); }));
+zone.addEventListener('drop', ev => [...ev.dataTransfer.files].forEach(ajouter));
+input.addEventListener('change', () => { [...input.files].forEach(ajouter); input.value = ''; });
+
+const fmtTaille = o => o > 1e9 ? (o / 1e9).toFixed(2) + ' Go' : (o / 1e6).toFixed(1) + ' Mo';
+const fmtDuree = s => { s = Math.round(s); return s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`; };
+
+function ajouter(fichier) {
+  const c = document.getElementById('modele').content.firstElementChild.cloneNode(true);
+  const $ = s => c.querySelector(s);
+  liste.prepend(c);
+  $('.nom').textContent = fichier.name;
+  $('.badge').textContent = fmtTaille(fichier.size);
+  const erreur = m => { const e = $('.erreur'); e.textContent = m; e.hidden = false; };
+
+  const fd = new FormData(); fd.append('video', fichier);
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/analyser');
+  xhr.upload.onprogress = e => {
+    if (!e.lengthComputable) return;
+    const p = e.loaded / e.total;
+    $('.analyse-zone .barre div').style.width = (p * 100) + '%';
+    $('.analyse-zone .etat').textContent = p < 1 ? `Envoi… ${Math.round(p * 100)} %` : 'Analyse de la vidéo…';
+  };
+  xhr.onload = () => {
+    let r; try { r = JSON.parse(xhr.responseText); } catch (e) { r = { erreur: 'Réponse invalide du serveur.' }; }
+    $('.analyse-zone').hidden = true;
+    if (xhr.status !== 200) return erreur(r.erreur || 'Erreur.');
+    afficherAnalyse(c, r);
+  };
+  xhr.onerror = () => { $('.analyse-zone').hidden = true; erreur("Impossible d'envoyer la vidéo (l'app est-elle toujours lancée ?)"); };
+  xhr.send(fd);
+}
+
+function afficherAnalyse(c, job) {
+  const $ = s => c.querySelector(s);
+  const i = job.info, cs = i.conseil;
+  $('.badge').textContent = `Vidéo déposée en ${i.nom_resolution}`;
+  $('.specs').textContent = [`${i.largeur}×${i.hauteur}`, i.orientation, i.codec.toUpperCase(),
+    i.fps_float ? `${i.fps_float} i/s` : null, `${i.bits} bits`, i.hdr ? 'HDR' : 'SDR',
+    i.duree ? fmtDuree(i.duree) : null, i.debit ? `${(i.debit / 1e6).toFixed(1)} Mb/s` : null].filter(Boolean).join(' · ');
+  const v = $('.verdict');
+  v.classList.add('v-' + cs.verdict);
+  v.querySelector('b').textContent = (cs.verdict === 'optimale' ? '✓ ' : '') + cs.titre;
+  v.querySelector('p').textContent = cs.message;
+  cs.remarques.forEach(t => { const li = document.createElement('li'); li.textContent = t; v.querySelector('ul').append(li); });
+
+  let cible = cs.cible, moteur = 'fidele';
+  const zc = $('.cibles');
+  const options = [['origine', `Origine`, `${i.nom_resolution} · ${i.largeur}×${i.hauteur}`]]
+    .concat(Object.entries(CIBLES).map(([k, lab]) => [Number(k), lab, '']));
+  options.forEach(([k, lab, sous]) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = `${lab}<small>${sous || ''}</small>`;
+    if (k !== 'origine') {
+      const ratio = k / i.petit_cote;
+      const w = Math.round(i.largeur * ratio / 2) * 2, h = Math.round(i.hauteur * ratio / 2) * 2;
+      b.querySelector('small').textContent = `${w}×${h}`;
+      if (k <= i.petit_cote * 1.03) { b.disabled = true; b.title = 'Inférieur ou égal à ta vidéo : aucun intérêt'; }
+    }
+    if (k === cs.cible) { b.classList.add('actif'); b.insertAdjacentHTML('beforeend', '<span class="conseil">Conseillé</span>'); }
+    b.onclick = () => { cible = k; zc.querySelectorAll('button').forEach(x => x.classList.toggle('actif', x === b)); maj(); };
+    zc.append(b);
+  });
+
+  $('.moteurs').querySelectorAll('button').forEach(b => b.onclick = () => {
+    moteur = b.dataset.moteur;
+    $('.moteurs').querySelectorAll('button').forEach(x => x.classList.toggle('actif', x === b)); maj();
+  });
+  $('.intensite').oninput = e => $('.intensite-val').textContent = e.target.value + ' %';
+
+  function maj() {
+    const agrandit = cible !== 'origine';
+    const ia = moteur === 'ia' && agrandit && !i.hdr;
+    $('.intensite-zone').hidden = !ia;
+    $('.nettete').parentElement.hidden = ia || !agrandit;
+    let note = '';
+    if (moteur === 'ia' && i.hdr) note = "Le moteur IA ne gère pas le HDR : le moteur fidèle sera utilisé pour préserver tes couleurs.";
+    else if (moteur === 'ia' && !agrandit) note = "Sans agrandissement, l'IA n'apporte rien : le moteur fidèle sera utilisé.";
+    else if (ia) note = "L'IA recrée du détail (cheveux, textures, contours). À 100 % la peau peut paraître lissée : 80 % garde un rendu naturel. Compte quelques minutes par minute de vidéo sur un Mac récent.";
+    else if (!agrandit) note = "Résolution conservée : conversion en MP4 (H.264, ou HEVC si HDR) en qualité quasi sans perte.";
+    else if (cible > 1080) note = "Insta, TikTok et X affichent au maximum en 1080p : au-delà, c'est surtout utile pour YouTube.";
+    $('.note-moteur').textContent = note;
+    $('.lancer').textContent = cs.verdict === 'optimale' ? 'Traiter quand même' : 'Améliorer la vidéo';
+    $('.lancer').classList.toggle('second', cs.verdict === 'optimale');
+  }
+  maj();
+  $('.reglages').hidden = false;
+
+  $('.retirer').onclick = () => { fetch(`/api/annuler/${job.id}`, { method: 'POST' }); c.remove(); };
+  $('.lancer').onclick = async () => {
+    const r = await fetch(`/api/lancer/${job.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cible, moteur, nettete: $('.nettete').checked, intensite: $('.intensite').value / 100 }) });
+    const d = await r.json();
+    if (!r.ok) { $('.erreur').textContent = d.erreur; $('.erreur').hidden = false; return; }
+    $('.reglages').hidden = true; $('.suivi').hidden = false;
+    suivre(c, job, i);
+  };
+}
+
+function suivre(c, job, info) {
+  const $ = s => c.querySelector(s);
+  const t = setInterval(async () => {
+    let d; try { d = await (await fetch(`/api/etat/${job.id}`)).json(); } catch (e) { return; }
+    const p = d.progression || 0;
+    $('.suivi .barre div').style.width = (p * 100) + '%';
+    const titre = `${info.nom_resolution} → ${d.largeur}×${d.hauteur} (${d.moteur === 'ia' ? 'IA' : 'fidèle'})`;
+    if (d.statut === 'attente') $('.suivi .etat').textContent = `${titre} — en file d'attente (une vidéo à la fois)…`;
+    if (d.statut === 'traitement') {
+      let reste = '';
+      if (p > 0.03 && d.debut) reste = ` — encore ~${fmtDuree((Date.now() / 1000 - d.debut) * (1 - p) / p)}`;
+      $('.suivi .etat').textContent = `${titre} — ${Math.round(p * 100)} %${reste}`;
+    }
+    if (d.statut === 'erreur') { clearInterval(t); $('.suivi').hidden = true; $('.erreur').textContent = d.erreur; $('.erreur').hidden = false; }
+    if (d.statut === 'termine') { clearInterval(t); $('.suivi').hidden = true; termine(c, d); }
+  }, 1000);
+}
+
+function termine(c, d) {
+  const $ = s => c.querySelector(s);
+  const url = `/fichier/${encodeURIComponent(d.nom_sortie)}`;
+  $('.badge').textContent = `Prête en ${d.largeur}×${d.hauteur}`;
+  $('.resultat video').src = url;
+  $('.telecharger').href = url + '?dl=1';
+  $('.telecharger').setAttribute('download', d.nom_sortie);
+  $('.note-resultat').textContent = `${d.nom_sortie} · ${fmtTaille(d.taille)} · en ${fmtDuree(d.fin - d.debut)} — aussi enregistrée dans Documents/Upscaler/sorties.`;
+  $('.resultat').hidden = false;
+
+  // Le fichier est préchargé : le partage (AirDrop...) doit partir
+  // directement du clic, sinon Safari le refuse.
+  let fichier = null;
+  fetch(url).then(r => r.blob()).then(b => { fichier = new File([b], d.nom_sortie, { type: 'video/mp4' }); });
+  $('.partager').onclick = async () => {
+    if (fichier && navigator.canShare && navigator.canShare({ files: [fichier] })) {
+      try { await navigator.share({ files: [fichier], title: d.nom_sortie }); } catch (e) {}
+    } else if (!fichier) {
+      $('.note-resultat').textContent = 'Préparation du partage… réessaie dans une seconde.';
+    } else {
+      $('.note-resultat').textContent = "Ce navigateur ne propose pas le partage direct : ouvre l'app dans Safari, ou clique « Afficher dans le Finder » puis clic droit → Partager → AirDrop.";
+    }
+  };
+  const f = $('.finder');
+  if (f) f.onclick = () => fetch(`/api/finder/${encodeURIComponent(d.nom_sortie)}`, { method: 'POST' });
+}
+</script>
+</body>
+</html>
