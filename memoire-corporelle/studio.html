@@ -142,25 +142,25 @@ button:focus-visible,select:focus-visible+.box,input:focus-visible,textarea:focu
       <details class="box" id="ficheBox" hidden><summary class="lbl" style="cursor:pointer">Fiche physique analysée par l'IA</summary><p id="fiche" style="margin:8px 0 0;white-space:pre-wrap;font-size:15px"></p></details>
       <div class="box">
         <p class="lbl">Prompt</p>
-        <textarea id="prompt">OBJECTIF : remplacer la personne de la vidéo d'inspiration par la personne des images de référence, pour un résultat indiscernable d'une vraie vidéo tournée par elle.
+        <textarea id="prompt">OBJECTIF : la vidéo d'origine reste identique (décor, mouvements, attitude, caméra, tenue). Seule la personne change : elle devient exactement la personne des images de référence, au point qu'on la reconnaisse immédiatement.
 
-1. IDENTITÉ ET PHYSIQUE (priorité absolue)
-Reprends uniquement le physique des images de référence, jamais celui de la personne d'origine. Visage identique : forme, traits, yeux, nez, bouche, sourire. Peau identique : teint exact, texture, pores, grains de beauté, taches, cicatrices, tatouages. Cheveux identiques : coupe, longueur, volume, couleur. Corps identique : taille, carrure, poitrine, ventre, taille, hanches, fesses, cuisses, bras, jambes, avec exactement les mêmes proportions et le même volume. Ne rien affiner, grossir, lisser, rajeunir ni embellir.
+1. PHYSIQUE : copie exacte des images de référence (priorité absolue)
+Ne garde RIEN du physique de la personne d'origine. Visage identique aux références : même forme, mêmes traits, mêmes yeux, même nez, même bouche, même sourire, même âge. Cheveux identiques : couleur, longueur, texture, volume. Peau identique : même teint, même grain, mêmes grains de beauté. Tatouages : uniquement ceux de la personne des références, aux mêmes endroits ; efface ceux de la personne d'origine. Corps identique : même silhouette, même poitrine, même ventre, mêmes hanches, mêmes fesses, mêmes cuisses, mêmes bras, mêmes proportions et même volume. Ne rien affiner, grossir, lisser, rajeunir ni embellir.
 
-2. TENUE (à conserver)
-Garde exactement les vêtements, chaussures et accessoires de la personne de la vidéo d'origine : même tenue, même coupe, mêmes couleurs, mêmes matières, mêmes détails (fourrure, ceinture, bijoux), portés de la même façon. Seul le corps change : la tenue s'adapte naturellement à la morphologie de la personne des images de référence, sans rien ajouter, retirer ni remplacer.
+2. DÉCOR : strictement identique
+Même lieu, même arrière-plan, mêmes objets, mêmes personnes en fond, mêmes couleurs, même lumière, même météo. Ne rien ajouter, retirer ni modifier.
 
-3. MOUVEMENT
-Reproduis à l'identique chaque geste, posture, expression du visage et le rythme de la vidéo d'origine, image par image. Garde le même cadrage, les mêmes angles et les mêmes mouvements de caméra. Mains, doigts, pieds et membres anatomiquement corrects, sans déformation ni membre en trop.
+3. MOUVEMENT ET ATTITUDE : strictement identiques
+Reproduis image par image chaque geste, posture, déplacement, expression et le rythme exact de la vidéo d'origine, avec la même attitude et la même énergie. Même cadrage, mêmes angles, mêmes mouvements de caméra. Mains, doigts et membres anatomiquement corrects.
 
-4. DÉCOR
-Garde le même type de lieu et la même ambiance, avec de légères variations naturelles : quelques objets, couleurs ou éléments d'arrière-plan différents, pour que la vidéo ne soit pas une copie. Le décor doit rester crédible et cohérent.
+4. TENUE : conservée
+Mêmes vêtements, accessoires et bijoux que dans la vidéo d'origine, mêmes couleurs et mêmes matières, ajustés naturellement à la morphologie de la personne des références.
 
 5. RÉALISME
-Rendu de vraie vidéo filmée au téléphone. Lumière sur la personne identique à celle du décor, avec des ombres et des reflets cohérents. Peau naturelle avec ses pores et ses imperfections, aucun effet lissé, cireux ou plastique, aucun aspect IA. Visage, corps et vêtements stables du début à la fin : pas de scintillement, pas de visage qui change, pas de morphologie qui varie.
+Vraie vidéo filmée au téléphone. Lumière, ombres et reflets cohérents avec le décor. Peau naturelle avec pores et imperfections, aucun effet lissé, cireux ou plastique, aucun aspect IA. Visage et corps stables du début à la fin : aucun scintillement, aucun retour vers le visage ou le corps de la personne d'origine.
 
 6. QUALITÉ
-Même résolution, même netteté et même fluidité que la vidéo d'origine. Aucun flou, aucun artefact, aucune perte de détail.</textarea>
+Même résolution et même fluidité que la vidéo d'origine, netteté améliorée, aucun flou ni artefact.</textarea>
         <button class="chip" id="sound" type="button" aria-pressed="true">🔊 On</button>
       </div>
       <button class="box sel" id="modelBtn" type="button" style="border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center">
@@ -365,7 +365,7 @@ const PV_MODEL="seedream_5_5";
 function pvParams(inspId,memId){
   const me=st.mems[memId],fr=st.frame[inspId];if(!me||!fr)return null;
   const refs=(me.refs||[]).filter(x=>x&&x.mediaId&&x.type!=="video").slice(0,9);
-  const prompt="Image 1 est une image extraite d'une vidéo. Remplace la personne de l'image 1 par la personne des autres images de référence : même visage, mêmes cheveux, même teint et grain de peau, même morphologie, mêmes tatouages. Garde exactement la même pose, le même cadrage, la même tenue (vêtements, accessoires, couleurs), la même lumière et le même décor que l'image 1. Rendu photo réaliste et naturel."+(me.fiche?"\n\nFiche physique : "+String(me.fiche):"");
+  const prompt="Image 1 est une image extraite d'une vidéo. Remplace la personne de l'image 1 par la personne des autres images de référence : même visage, mêmes cheveux, même teint et grain de peau, même morphologie, mêmes tatouages. Garde strictement identiques à l'image 1 : la pose, l'expression, l'attitude, le cadrage, la tenue (vêtements, accessoires, couleurs), la lumière et tout le décor. Ne garde rien du physique de la personne d'origine ; tatouages uniquement ceux de la personne des références. Rendu photo réaliste et naturel."+(me.fiche?"\n\nFiche physique : "+String(me.fiche):"");
   return {model:PV_MODEL,prompt:prompt.slice(0,3900),resolution:"2k",aspect_ratio:"auto",count:1,folder_id:FOLDER,medias:[{role:"image_references",value:fr},...refs.map(x=>({role:"image_references",value:x.mediaId}))]};}
 function imgFallback(root){root.querySelectorAll("img[data-fallback]").forEach(im=>im.addEventListener("error",()=>{const a=document.createElement("a");a.href=im.dataset.fallback;a.target="_blank";a.rel="noopener";a.textContent="▶ Voir l'aperçu";a.className="badge";a.style.position="static";im.replaceWith(a);},{once:true}));}
 function canPreview(inspId,memId){return !!(st.frame[inspId]&&st.mems[memId]&&st.mems[memId].statut==="prete");}
