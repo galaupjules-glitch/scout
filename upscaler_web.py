@@ -24,6 +24,7 @@ from flask import Flask, abort, jsonify, render_template, request, send_from_dir
 import upscaler
 
 PORT = 8767
+MODE_NATIF = os.environ.get("UPSCALER_NATIF") == "1"  # lancé par la fenêtre Mac (Upscaler.app)
 BASE_DIR = Path.home() / "Documents" / "Upscaler"
 UPLOAD_DIR = BASE_DIR / "depots"
 OUTPUT_DIR = BASE_DIR / "sorties"
@@ -67,7 +68,8 @@ def _ouvrier():
             Path(job["sortie_tmp"]).unlink(missing_ok=True)
             _maj(job_id, statut="erreur", erreur=str(exc))
         finally:
-            Path(job["source"]).unlink(missing_ok=True)
+            if not job.get("garder_source"):
+                Path(job["source"]).unlink(missing_ok=True)
         FILE.task_done()
 
 
@@ -75,14 +77,31 @@ threading.Thread(target=_ouvrier, daemon=True).start()
 
 
 def _public(job):
-    return {k: v for k, v in job.items() if k not in ("source", "sortie_tmp")}
+    publics = {k: v for k, v in job.items() if k not in ("source", "sortie_tmp")}
+    if job.get("statut") == "termine":
+        publics["chemin"] = str(OUTPUT_DIR / job["nom_sortie"])  # pour le partage natif (AirDrop)
+    return publics
+
+
+def _creer_job(source, nom_original, garder_source):
+    try:
+        info = upscaler.analyser(source)
+    except Exception as exc:  # noqa: BLE001
+        if not garder_source:
+            Path(source).unlink(missing_ok=True)
+        return jsonify(erreur=f"Impossible de lire cette vidéo : {exc}"), 400
+    job_id = uuid.uuid4().hex[:10]
+    with LOCK:
+        JOBS[job_id] = {"id": job_id, "statut": "analyse", "nom_original": nom_original,
+                        "source": str(source), "garder_source": garder_source, "info": info, "progression": 0}
+        return jsonify(_public(JOBS[job_id]))
 
 
 @app.route("/")
 def index():
     return render_template(
         "upscaler.html", cibles=upscaler.CIBLES, ia_dispo=bool(upscaler.moteur_ia()),
-        est_mac=sys.platform == "darwin",
+        est_mac=sys.platform == "darwin", natif=MODE_NATIF,
     )
 
 
@@ -94,18 +113,24 @@ def api_analyser():
     ext = Path(fichier.filename).suffix.lower()
     if ext not in EXTENSIONS:
         return jsonify(erreur=f"Format non supporté ({ext})."), 400
-    job_id = uuid.uuid4().hex[:10]
-    source = UPLOAD_DIR / f"{job_id}{ext}"
+    source = UPLOAD_DIR / f"{uuid.uuid4().hex[:10]}{ext}"
     fichier.save(source)
-    try:
-        info = upscaler.analyser(source)
-    except Exception as exc:  # noqa: BLE001
-        source.unlink(missing_ok=True)
-        return jsonify(erreur=f"Impossible de lire cette vidéo : {exc}"), 400
-    with LOCK:
-        JOBS[job_id] = {"id": job_id, "statut": "analyse", "nom_original": fichier.filename,
-                        "source": str(source), "info": info, "progression": 0}
-    return jsonify(_public(JOBS[job_id]))
+    return _creer_job(source, fichier.filename, garder_source=False)
+
+
+@app.route("/api/analyser-chemin", methods=["POST"])
+def api_analyser_chemin():
+    """App Mac native : la fenêtre donne directement le chemin du fichier
+    choisi/déposé (pas d'envoi, la vidéo d'origine n'est ni copiée ni
+    supprimée). JSON strict : une autre page web ne peut pas appeler ça."""
+    if not MODE_NATIF or not request.is_json:
+        abort(404)
+    chemin = Path(str((request.get_json(silent=True) or {}).get("chemin", ""))).expanduser()
+    if not chemin.is_absolute() or not chemin.is_file():
+        return jsonify(erreur="Fichier introuvable."), 400
+    if chemin.suffix.lower() not in EXTENSIONS:
+        return jsonify(erreur=f"Format non supporté ({chemin.suffix})."), 400
+    return _creer_job(chemin, chemin.name, garder_source=True)
 
 
 @app.route("/api/lancer/<job_id>", methods=["POST"])
@@ -147,7 +172,8 @@ def api_annuler(job_id):
     with LOCK:
         job = JOBS.get(job_id)
     if job and job["statut"] == "analyse":
-        Path(job["source"]).unlink(missing_ok=True)
+        if not job.get("garder_source"):
+            Path(job["source"]).unlink(missing_ok=True)
         with LOCK:
             JOBS.pop(job_id, None)
     return jsonify(ok=True)

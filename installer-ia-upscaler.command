@@ -3,7 +3,7 @@
 # (projet open source, ~60 Mo, utilise la puce graphique du Mac).
 set -e
 cd "$(dirname "$0")"
-DEST="outils/realesrgan"
+DEST="$HOME/Documents/Upscaler/outils/realesrgan"  # lu par le script ET par Upscaler.app
 URL="https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-macos.zip"
 if [ -x "$DEST/realesrgan-ncnn-vulkan" ]; then
   echo "Le moteur IA est déjà installé."

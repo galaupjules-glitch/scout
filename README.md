@@ -86,4 +86,6 @@ python3 upscaler_web.py        # ou double-clique lancer-upscaler.command
 - **Moteur IA** (optionnel) : Real-ESRGAN, reconstruit vraiment du détail. Double-clique `installer-ia-upscaler.command` une fois pour l'installer. Réglage « Intensité IA » (80 % par défaut) pour garder une peau naturelle. Plus lent, SDR uniquement.
 - Fichiers finis aussi enregistrés dans `Documents/Upscaler/sorties`.
 
+**Application Mac (recommandé)** : `./build-upscaler-native.sh`, puis ouvre `dist/Upscaler.app` (clic droit → Ouvrir la première fois). Vraie fenêtre Mac : dépose autant de vidéos que tu veux d'un coup (glisser-déposer ou clic), « Tout améliorer avec le conseil », puis coche les vidéos prêtes et **Partager / AirDrop** ouvre le menu de partage de macOS (AirDrop, Messages, Mail...) avec toutes les vidéos cochées en une fois. Les vidéos d'origine ne sont ni copiées ni modifiées. Journal en cas de souci : `~/Library/Logs/Upscaler.log` et `Upscaler-serveur.log`.
+
 Ligne de commande : `python3 upscaler.py ma_video.mp4` (analyse + conseil), `--go` pour traiter, `--cible 2160 --moteur ia` pour forcer.

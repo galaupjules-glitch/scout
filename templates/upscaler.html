@@ -61,6 +61,18 @@
   video { width: 100%; max-height: 420px; border-radius: 12px; background: #000; margin-top: 14px; }
   .erreur { color: var(--rouge); margin-top: 10px; font-size: 14px; }
   .note { color: var(--doux); font-size: 12px; margin-top: 8px; }
+  .barre-lot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
+  .barre-lot[hidden] { display: none; }
+  .selection { position: sticky; bottom: 0; z-index: 5; margin: 24px -20px -80px; padding: 14px 20px 18px;
+               background: rgba(13,20,32,.96); border-top: 1px solid var(--bord); backdrop-filter: blur(8px);
+               display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .selection[hidden] { display: none; }
+  .selection .compte { flex: 1 1 160px; color: var(--doux); font-size: 14px; }
+  .selection .compte b { color: var(--texte); }
+  .coche { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; color: var(--doux); }
+  .coche input { width: 20px; height: 20px; accent-color: var(--vert); }
+  .carte.choisie { border-color: var(--vert); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -71,7 +83,7 @@
   <label class="zone" id="zone">
     <input type="file" id="input" multiple accept="video/*,.mp4,.mov,.m4v,.avi,.mkv,.webm,.mts,.m2ts">
     <strong>Dépose tes vidéos ici</strong>
-    <span>ou clique pour les choisir sur ton ordinateur — plusieurs à la fois possible</span>
+    <span>ou clique pour les choisir sur ton ordinateur — autant que tu veux d'un coup</span>
   </label>
   <p class="ia-info">
     {% if ia_dispo %}
@@ -81,7 +93,19 @@
     {% endif %}
   </p>
 
+  <div class="barre-lot" id="barre-lot" hidden>
+    <button type="button" class="btn" id="tout-lancer">Tout améliorer avec le conseil (<span id="nb-attente">0</span>)</button>
+    <span class="note" id="note-lot"></span>
+  </div>
+
   <div id="liste"></div>
+
+  <div class="selection" id="selection" hidden>
+    <span class="compte"><b id="nb-choisies">0</b> vidéo(s) sélectionnée(s) sur <span id="nb-pretes">0</span> prête(s)</span>
+    <button type="button" class="btn second" id="tout-choisir">Tout sélectionner</button>
+    <button type="button" class="btn" id="partager-selection">Partager / AirDrop</button>
+    {% if est_mac %}<button type="button" class="btn second" id="finder-selection">Afficher dans le Finder</button>{% endif %}
+  </div>
 </div>
 
 <template id="modele">
@@ -116,8 +140,11 @@
     <div class="resultat" hidden>
       <video controls playsinline preload="metadata"></video>
       <div class="actions">
-        <a class="btn telecharger">⬇ Télécharger</a>
-        <button type="button" class="btn second partager">Partager / AirDrop</button>
+        <label class="coche"><input type="checkbox" class="choisir"> Sélectionner pour le partage</label>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn partager">Partager / AirDrop</button>
+        <a class="btn second telecharger">Télécharger</a>
         {% if est_mac %}<button type="button" class="btn second finder">Afficher dans le Finder</button>{% endif %}
       </div>
       <p class="note note-resultat"></p>
@@ -127,27 +154,57 @@
 </template>
 
 <script>
+{
 const CIBLES = {{ cibles | tojson }};
-const zone = document.getElementById('zone');
-const input = document.getElementById('input');
-const liste = document.getElementById('liste');
-
-['dragenter', 'dragover'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.add('survol'); }));
-['dragleave', 'drop'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.remove('survol'); }));
-zone.addEventListener('drop', ev => [...ev.dataTransfer.files].forEach(ajouter));
-input.addEventListener('change', () => { [...input.files].forEach(ajouter); input.value = ''; });
-
+const NATIF = {{ 'true' if natif else 'false' }} && !!window.webkit?.messageHandlers?.upscaler;
+const versMac = (action, donnees = {}) => window.webkit.messageHandlers.upscaler.postMessage({ action, ...donnees });
+const $id = i => document.getElementById(i);
+const zone = $id('zone'), input = $id('input'), liste = $id('liste');
 const fmtTaille = o => o > 1e9 ? (o / 1e9).toFixed(2) + ' Go' : (o / 1e6).toFixed(1) + ' Mo';
 const fmtDuree = s => { s = Math.round(s); return s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`; };
 
-function ajouter(fichier) {
-  const c = document.getElementById('modele').content.firstElementChild.cloneNode(true);
-  const $ = s => c.querySelector(s);
-  liste.prepend(c);
-  $('.nom').textContent = fichier.name;
-  $('.badge').textContent = fmtTaille(fichier.size);
-  const erreur = m => { const e = $('.erreur'); e.textContent = m; e.hidden = false; };
+// Toutes les vidéos de la page : { carte, job, lancer(), pret: {nom, chemin, fichier} }
+const VIDEOS = [];
 
+// ---------- dépôt ----------
+if (NATIF) {
+  // Dans l'app Mac, le choix et le glisser-déposer passent par macOS (plus
+  // fiable) : la fenêtre renvoie les chemins via window.__fichiersNatifs.
+  zone.addEventListener('click', ev => { ev.preventDefault(); versMac('choisir'); });
+  window.__fichiersNatifs = fichiers => fichiers.forEach(f => ajouterChemin(f.chemin, f.nom));
+} else {
+  ['dragenter', 'dragover'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.add('survol'); }));
+  ['dragleave', 'drop'].forEach(e => zone.addEventListener(e, ev => { ev.preventDefault(); zone.classList.remove('survol'); }));
+  zone.addEventListener('drop', ev => [...ev.dataTransfer.files].forEach(ajouterFichier));
+  input.addEventListener('change', () => { [...input.files].forEach(ajouterFichier); input.value = ''; });
+}
+window.__erreurNative = m => { $id('note-lot').textContent = m; $id('barre-lot').hidden = false; };
+
+function nouvelleCarte(nom, badge) {
+  const c = $id('modele').content.firstElementChild.cloneNode(true);
+  liste.prepend(c);
+  c.querySelector('.nom').textContent = nom;
+  c.querySelector('.badge').textContent = badge;
+  return c;
+}
+const erreurCarte = (c, m) => { const e = c.querySelector('.erreur'); e.textContent = m; e.hidden = false; c.querySelector('.analyse-zone').hidden = true; };
+
+async function ajouterChemin(chemin, nom) {
+  const c = nouvelleCarte(nom, 'Analyse…');
+  c.querySelector('.analyse-zone .etat').textContent = 'Analyse de la vidéo…';
+  c.querySelector('.analyse-zone .barre div').style.width = '100%';
+  try {
+    const r = await fetch('/api/analyser-chemin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chemin }) });
+    const d = await r.json();
+    if (!r.ok) return erreurCarte(c, d.erreur || 'Erreur.');
+    c.querySelector('.analyse-zone').hidden = true;
+    afficherAnalyse(c, d);
+  } catch (e) { erreurCarte(c, "Impossible d'analyser la vidéo."); }
+}
+
+function ajouterFichier(fichier) {
+  const c = nouvelleCarte(fichier.name, fmtTaille(fichier.size));
+  const $ = s => c.querySelector(s);
   const fd = new FormData(); fd.append('video', fichier);
   const xhr = new XMLHttpRequest();
   xhr.open('POST', '/api/analyser');
@@ -159,45 +216,46 @@ function ajouter(fichier) {
   };
   xhr.onload = () => {
     let r; try { r = JSON.parse(xhr.responseText); } catch (e) { r = { erreur: 'Réponse invalide du serveur.' }; }
+    if (xhr.status !== 200) return erreurCarte(c, r.erreur || 'Erreur.');
     $('.analyse-zone').hidden = true;
-    if (xhr.status !== 200) return erreur(r.erreur || 'Erreur.');
     afficherAnalyse(c, r);
   };
-  xhr.onerror = () => { $('.analyse-zone').hidden = true; erreur("Impossible d'envoyer la vidéo (l'app est-elle toujours lancée ?)"); };
+  xhr.onerror = () => erreurCarte(c, "Impossible d'envoyer la vidéo (l'app est-elle toujours lancée ?)");
   xhr.send(fd);
 }
 
+// ---------- analyse et réglages ----------
 function afficherAnalyse(c, job) {
   const $ = s => c.querySelector(s);
   const i = job.info, cs = i.conseil;
+  const v = { carte: c, job, etat: 'analyse', conseil: cs.verdict };
+  VIDEOS.push(v);
   $('.badge').textContent = `Vidéo déposée en ${i.nom_resolution}`;
   $('.specs').textContent = [`${i.largeur}×${i.hauteur}`, i.orientation, i.codec.toUpperCase(),
     i.fps_float ? `${i.fps_float} i/s` : null, `${i.bits} bits`, i.hdr ? 'HDR' : 'SDR',
     i.duree ? fmtDuree(i.duree) : null, i.debit ? `${(i.debit / 1e6).toFixed(1)} Mb/s` : null].filter(Boolean).join(' · ');
-  const v = $('.verdict');
-  v.classList.add('v-' + cs.verdict);
-  v.querySelector('b').textContent = (cs.verdict === 'optimale' ? '✓ ' : '') + cs.titre;
-  v.querySelector('p').textContent = cs.message;
-  cs.remarques.forEach(t => { const li = document.createElement('li'); li.textContent = t; v.querySelector('ul').append(li); });
+  const ver = $('.verdict');
+  ver.classList.add('v-' + cs.verdict);
+  ver.querySelector('b').textContent = (cs.verdict === 'optimale' ? '✓ ' : '') + cs.titre;
+  ver.querySelector('p').textContent = cs.message;
+  cs.remarques.forEach(t => { const li = document.createElement('li'); li.textContent = t; ver.querySelector('ul').append(li); });
 
   let cible = cs.cible, moteur = 'fidele';
   const zc = $('.cibles');
-  const options = [['origine', `Origine`, `${i.nom_resolution} · ${i.largeur}×${i.hauteur}`]]
-    .concat(Object.entries(CIBLES).map(([k, lab]) => [Number(k), lab, '']));
-  options.forEach(([k, lab, sous]) => {
+  [['origine', 'Origine'], ...Object.entries(CIBLES).map(([k, l]) => [Number(k), l])].forEach(([k, lab]) => {
     const b = document.createElement('button'); b.type = 'button';
-    b.innerHTML = `${lab}<small>${sous || ''}</small>`;
-    if (k !== 'origine') {
-      const ratio = k / i.petit_cote;
-      const w = Math.round(i.largeur * ratio / 2) * 2, h = Math.round(i.hauteur * ratio / 2) * 2;
-      b.querySelector('small').textContent = `${w}×${h}`;
+    b.innerHTML = '<span></span><small></small>';
+    b.firstChild.textContent = lab;
+    if (k === 'origine') b.lastChild.textContent = `${i.nom_resolution} · ${i.largeur}×${i.hauteur}`;
+    else {
+      const r = k / i.petit_cote;
+      b.lastChild.textContent = `${Math.round(i.largeur * r / 2) * 2}×${Math.round(i.hauteur * r / 2) * 2}`;
       if (k <= i.petit_cote * 1.03) { b.disabled = true; b.title = 'Inférieur ou égal à ta vidéo : aucun intérêt'; }
     }
     if (k === cs.cible) { b.classList.add('actif'); b.insertAdjacentHTML('beforeend', '<span class="conseil">Conseillé</span>'); }
     b.onclick = () => { cible = k; zc.querySelectorAll('button').forEach(x => x.classList.toggle('actif', x === b)); maj(); };
     zc.append(b);
   });
-
   $('.moteurs').querySelectorAll('button').forEach(b => b.onclick = () => {
     moteur = b.dataset.moteur;
     $('.moteurs').querySelectorAll('button').forEach(x => x.classList.toggle('actif', x === b)); maj();
@@ -205,8 +263,7 @@ function afficherAnalyse(c, job) {
   $('.intensite').oninput = e => $('.intensite-val').textContent = e.target.value + ' %';
 
   function maj() {
-    const agrandit = cible !== 'origine';
-    const ia = moteur === 'ia' && agrandit && !i.hdr;
+    const agrandit = cible !== 'origine', ia = moteur === 'ia' && agrandit && !i.hdr;
     $('.intensite-zone').hidden = !ia;
     $('.nettete').parentElement.hidden = ia || !agrandit;
     let note = '';
@@ -222,60 +279,116 @@ function afficherAnalyse(c, job) {
   maj();
   $('.reglages').hidden = false;
 
-  $('.retirer').onclick = () => { fetch(`/api/annuler/${job.id}`, { method: 'POST' }); c.remove(); };
-  $('.lancer').onclick = async () => {
+  $('.retirer').onclick = () => {
+    fetch(`/api/annuler/${job.id}`, { method: 'POST' });
+    VIDEOS.splice(VIDEOS.indexOf(v), 1); c.remove(); majBarres();
+  };
+  v.lancer = async () => {
+    if (v.etat !== 'analyse') return;
+    v.etat = 'envoi';
     const r = await fetch(`/api/lancer/${job.id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ cible, moteur, nettete: $('.nettete').checked, intensite: $('.intensite').value / 100 }) });
     const d = await r.json();
-    if (!r.ok) { $('.erreur').textContent = d.erreur; $('.erreur').hidden = false; return; }
+    if (!r.ok) { v.etat = 'analyse'; $('.erreur').textContent = d.erreur; $('.erreur').hidden = false; return; }
+    v.etat = 'traitement';
     $('.reglages').hidden = true; $('.suivi').hidden = false;
-    suivre(c, job, i);
+    majBarres();
+    suivre(v, i);
   };
+  $('.lancer').onclick = v.lancer;
+  majBarres();
 }
 
-function suivre(c, job, info) {
-  const $ = s => c.querySelector(s);
+function suivre(v, info) {
+  const c = v.carte, $ = s => c.querySelector(s);
   const t = setInterval(async () => {
-    let d; try { d = await (await fetch(`/api/etat/${job.id}`)).json(); } catch (e) { return; }
+    let d; try { d = await (await fetch(`/api/etat/${v.job.id}`)).json(); } catch (e) { return; }
     const p = d.progression || 0;
     $('.suivi .barre div').style.width = (p * 100) + '%';
     const titre = `${info.nom_resolution} → ${d.largeur}×${d.hauteur} (${d.moteur === 'ia' ? 'IA' : 'fidèle'})`;
     if (d.statut === 'attente') $('.suivi .etat').textContent = `${titre} — en file d'attente (une vidéo à la fois)…`;
     if (d.statut === 'traitement') {
-      let reste = '';
-      if (p > 0.03 && d.debut) reste = ` — encore ~${fmtDuree((Date.now() / 1000 - d.debut) * (1 - p) / p)}`;
+      const reste = p > 0.03 && d.debut ? ` — encore ~${fmtDuree((Date.now() / 1000 - d.debut) * (1 - p) / p)}` : '';
       $('.suivi .etat').textContent = `${titre} — ${Math.round(p * 100)} %${reste}`;
     }
-    if (d.statut === 'erreur') { clearInterval(t); $('.suivi').hidden = true; $('.erreur').textContent = d.erreur; $('.erreur').hidden = false; }
-    if (d.statut === 'termine') { clearInterval(t); $('.suivi').hidden = true; termine(c, d); }
+    if (d.statut === 'erreur') {
+      clearInterval(t); v.etat = 'erreur'; $('.suivi').hidden = true;
+      $('.erreur').textContent = d.erreur; $('.erreur').hidden = false; majBarres();
+    }
+    if (d.statut === 'termine') { clearInterval(t); $('.suivi').hidden = true; termine(v, d); }
   }, 1000);
 }
 
-function termine(c, d) {
-  const $ = s => c.querySelector(s);
+// ---------- vidéos prêtes, sélection et partage ----------
+function termine(v, d) {
+  const c = v.carte, $ = s => c.querySelector(s);
   const url = `/fichier/${encodeURIComponent(d.nom_sortie)}`;
+  v.etat = 'termine';
+  v.pret = { nom: d.nom_sortie, chemin: d.chemin, fichier: null };
   $('.badge').textContent = `Prête en ${d.largeur}×${d.hauteur}`;
   $('.resultat video').src = url;
   $('.telecharger').href = url + '?dl=1';
   $('.telecharger').setAttribute('download', d.nom_sortie);
   $('.note-resultat').textContent = `${d.nom_sortie} · ${fmtTaille(d.taille)} · en ${fmtDuree(d.fin - d.debut)} — aussi enregistrée dans Documents/Upscaler/sorties.`;
   $('.resultat').hidden = false;
-
-  // Le fichier est préchargé : le partage (AirDrop...) doit partir
-  // directement du clic, sinon Safari le refuse.
-  let fichier = null;
-  fetch(url).then(r => r.blob()).then(b => { fichier = new File([b], d.nom_sortie, { type: 'video/mp4' }); });
-  $('.partager').onclick = async () => {
-    if (fichier && navigator.canShare && navigator.canShare({ files: [fichier] })) {
-      try { await navigator.share({ files: [fichier], title: d.nom_sortie }); } catch (e) {}
-    } else if (!fichier) {
-      $('.note-resultat').textContent = 'Préparation du partage… réessaie dans une seconde.';
-    } else {
-      $('.note-resultat').textContent = "Ce navigateur ne propose pas le partage direct : ouvre l'app dans Safari, ou clique « Afficher dans le Finder » puis clic droit → Partager → AirDrop.";
-    }
-  };
+  const coche = $('.choisir');
+  coche.checked = true;  // une vidéo qui vient de finir est sélectionnée d'office
+  coche.onchange = majBarres;
+  $('.partager').onclick = ev => partager([v], ev.currentTarget);
   const f = $('.finder');
   if (f) f.onclick = () => fetch(`/api/finder/${encodeURIComponent(d.nom_sortie)}`, { method: 'POST' });
+  // Hors app Mac : on précharge le fichier, car le partage du navigateur
+  // doit partir directement du clic (sinon Safari le refuse).
+  if (!NATIF) fetch(url).then(r => r.blob()).then(b => { v.pret.fichier = new File([b], d.nom_sortie, { type: 'video/mp4' }); });
+  majBarres();
+}
+
+const pretes = () => VIDEOS.filter(v => v.etat === 'termine');
+const choisies = () => pretes().filter(v => v.carte.querySelector('.choisir').checked);
+
+function majBarres() {
+  const enAttente = VIDEOS.filter(v => v.etat === 'analyse' && v.conseil !== 'optimale');
+  $id('nb-attente').textContent = enAttente.length;
+  $id('tout-lancer').hidden = enAttente.length < 2;
+  $id('barre-lot').hidden = enAttente.length < 2 && !$id('note-lot').textContent;
+  const p = pretes(), ch = choisies();
+  pretes().forEach(v => v.carte.classList.toggle('choisie', ch.includes(v)));
+  $id('selection').hidden = p.length === 0;
+  $id('nb-pretes').textContent = p.length;
+  $id('nb-choisies').textContent = ch.length;
+  $id('partager-selection').disabled = ch.length === 0;
+  $id('partager-selection').textContent = ch.length > 1 ? `Partager / AirDrop les ${ch.length} vidéos` : 'Partager / AirDrop';
+  $id('tout-choisir').textContent = ch.length === p.length ? 'Tout désélectionner' : 'Tout sélectionner';
+  const fs = $id('finder-selection'); if (fs) fs.disabled = ch.length === 0;
+}
+
+$id('tout-lancer').onclick = () => VIDEOS.filter(v => v.etat === 'analyse' && v.conseil !== 'optimale').forEach(v => v.lancer());
+$id('tout-choisir').onclick = () => {
+  const tout = choisies().length !== pretes().length;
+  pretes().forEach(v => { v.carte.querySelector('.choisir').checked = tout; });
+  majBarres();
+};
+$id('partager-selection').onclick = ev => partager(choisies(), ev.currentTarget);
+const fsel = $id('finder-selection');
+if (fsel) fsel.onclick = () => choisies().forEach(v => fetch(`/api/finder/${encodeURIComponent(v.pret.nom)}`, { method: 'POST' }));
+
+async function partager(videos, bouton) {
+  if (!videos.length) return;
+  if (NATIF) {
+    // Menu de partage de macOS (AirDrop, Messages, Mail...) avec toutes les
+    // vidéos d'un coup, ancré sous le bouton cliqué.
+    const r = bouton.getBoundingClientRect();
+    versMac('partager', { chemins: videos.map(v => v.pret.chemin), x: r.left, y: r.top, width: r.width, height: r.height });
+    return;
+  }
+  const fichiers = videos.map(v => v.pret.fichier);
+  if (fichiers.some(f => !f)) return window.__erreurNative('Préparation du partage… réessaie dans une seconde.');
+  if (navigator.canShare && navigator.canShare({ files: fichiers })) {
+    try { await navigator.share({ files: fichiers }); } catch (e) {}
+  } else {
+    window.__erreurNative("Ce navigateur ne propose pas le partage direct : utilise l'app Mac Upscaler, ou « Afficher dans le Finder » puis clic droit → Partager → AirDrop.");
+  }
+}
 }
 </script>
 </body>

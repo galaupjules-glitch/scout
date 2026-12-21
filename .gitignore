@@ -15,3 +15,5 @@ dist/
 Vexa-macOS.zip
 Vexa.spec
 outils/
+build-upscaler/
+dist-upscaler-serveur/
