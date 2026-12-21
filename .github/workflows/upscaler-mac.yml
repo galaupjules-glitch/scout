@@ -1,0 +1,83 @@
+# Construit Upscaler.app sur un Mac de GitHub (Apple Silicon) et la publie
+# avec un lien de téléchargement fixe :
+# https://github.com/galaupjules-glitch/scout/releases/download/upscaler-latest/Upscaler-macOS.zip
+name: Upscaler Mac
+
+on:
+  push:
+    paths:
+      - "upscaler.py"
+      - "upscaler_web.py"
+      - "templates/upscaler.html"
+      - "upscaler-native/**"
+      - "build-upscaler-native.sh"
+      - ".github/workflows/upscaler-mac.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dépendances
+        run: python -m pip install pyinstaller flask imageio-ffmpeg opencv-python-headless numpy
+
+      - name: Moteur IA (Real-ESRGAN) embarqué dans l'app
+        run: |
+          curl -L --fail -o esrgan.zip https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-macos.zip
+          unzip -q esrgan.zip -d esrgan
+          mkdir -p outils/realesrgan
+          cp esrgan/realesrgan-ncnn-vulkan outils/realesrgan/
+          cp -R esrgan/models outils/realesrgan/
+          chmod +x outils/realesrgan/realesrgan-ncnn-vulkan
+
+      - name: Test du moteur vidéo (analyse + upscale)
+        run: |
+          python - <<'PY'
+          import subprocess, upscaler
+          f = upscaler.FFMPEG
+          subprocess.run([f, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=2",
+                          "-c:v", "libx264", "-pix_fmt", "yuv420p", "test720.mp4"], check=True)
+          i = upscaler.analyser("test720.mp4")
+          assert i["conseil"]["cible"] == 1080, i["conseil"]
+          upscaler.upscale("test720.mp4", "test1080.mp4", i, 1080)
+          o = upscaler.analyser("test1080.mp4")
+          assert (o["largeur"], o["hauteur"]) == (1920, 1080), o
+          print("OK", o["largeur"], o["hauteur"])
+          PY
+
+      - name: Construction de Upscaler.app
+        run: PYINSTALLER="$(command -v pyinstaller)" ./build-upscaler-native.sh
+
+      - name: Vérification de l'app construite
+        run: |
+          S=dist/Upscaler.app/Contents/Resources/upscaler_server
+          UPSCALER_NO_BROWSER=1 UPSCALER_NATIF=1 "$S/Upscaler" > serveur.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8767/ -o page.html && break; sleep 1; done
+          grep -q "Upscaler" page.html
+          grep -q "Moteur IA <b>installé" page.html
+          curl -sf -X POST -H 'Content-Type: application/json' -d "{\"chemin\":\"$PWD/test720.mp4\"}" \
+            http://127.0.0.1:8767/api/analyser-chemin | grep -q '"cible":1080'
+          echo "Serveur de l'app OK"
+          kill %1 || true
+          test -x dist/Upscaler.app/Contents/MacOS/Upscaler
+
+      - name: Zip
+        run: ditto -c -k --keepParent dist/Upscaler.app Upscaler-macOS.zip
+
+      - name: Publication du lien de téléchargement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete upscaler-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create upscaler-latest Upscaler-macOS.zip --target "$GITHUB_SHA" \
+            --title "Upscaler pour Mac (dernière version)" \
+            --notes "Télécharge Upscaler-macOS.zip, double-clique pour le dézipper, glisse Upscaler dans Applications, puis clic droit → Ouvrir la première fois. Mac Apple Silicon (M1 et suivants), macOS 14+."

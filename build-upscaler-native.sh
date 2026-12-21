@@ -30,6 +30,13 @@ swiftc -O -target "$(uname -m)-apple-macos$CIBLE_MIN" \
 
 echo "3/4 — Assemblage..."
 cp -R dist-upscaler-serveur/Upscaler "$APP/Contents/Resources/upscaler_server"
+# Moteur IA embarqué s'il a été téléchargé dans outils/realesrgan (fait
+# automatiquement par la construction GitHub) : l'IA marche sans installation.
+if [ -x outils/realesrgan/realesrgan-ncnn-vulkan ]; then
+  mkdir -p "$APP/Contents/Resources/upscaler_server/_internal/outils"
+  cp -R outils/realesrgan "$APP/Contents/Resources/upscaler_server/_internal/outils/"
+  echo "    (moteur IA inclus)"
+fi
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
