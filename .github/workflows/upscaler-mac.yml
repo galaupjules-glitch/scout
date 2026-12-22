@@ -19,7 +19,18 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # Deux Mac en parallèle : si GitHub manque de Mac Apple Silicon (ça
+    # arrive), la version Intel est quand même publiée (elle tourne aussi
+    # sur les Mac M1/M2/M3 via Rosetta).
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            arch: apple-silicon
+          - runner: macos-15-intel
+            arch: intel
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
 
@@ -71,13 +82,13 @@ jobs:
           test -x dist/Upscaler.app/Contents/MacOS/Upscaler
 
       - name: Zip
-        run: ditto -c -k --keepParent dist/Upscaler.app Upscaler-macOS.zip
+        run: ditto -c -k --keepParent dist/Upscaler.app "Upscaler-macOS-${{ matrix.arch }}.zip"
 
       - name: Publication du lien de téléchargement
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete upscaler-latest --yes --cleanup-tag 2>/dev/null || true
-          gh release create upscaler-latest Upscaler-macOS.zip --target "$GITHUB_SHA" \
-            --title "Upscaler pour Mac (dernière version)" \
-            --notes "Télécharge Upscaler-macOS.zip, double-clique pour le dézipper, glisse Upscaler dans Applications, puis clic droit → Ouvrir la première fois. Mac Apple Silicon (M1 et suivants), macOS 14+."
+          gh release view upscaler-latest >/dev/null 2>&1 || \
+            gh release create upscaler-latest --target "$GITHUB_SHA" --title "Upscaler pour Mac" \
+              --notes "Mac M1/M2/M3/M4 : Upscaler-macOS-apple-silicon.zip (ou la version intel si elle seule est là). Mac Intel : Upscaler-macOS-intel.zip. Double-clique le zip, glisse Upscaler dans Applications, puis clic droit → Ouvrir la première fois. macOS 14 minimum." || true
+          gh release upload upscaler-latest "Upscaler-macOS-${{ matrix.arch }}.zip" --clobber
