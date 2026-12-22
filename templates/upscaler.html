@@ -72,6 +72,8 @@
   .coche { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; color: var(--doux); }
   .coche input { width: 20px; height: 20px; accent-color: var(--vert); }
   .carte.choisie { border-color: var(--vert); }
+  .btn.danger { color: var(--rouge); }
+  .btn.danger.confirmer { background: var(--rouge); color: #fff; border-color: var(--rouge); }
   .btn:disabled { opacity: .4; cursor: not-allowed; }
 </style>
 </head>
@@ -104,6 +106,7 @@
     <span class="compte"><b id="nb-choisies">0</b> vidéo(s) sélectionnée(s) sur <span id="nb-pretes">0</span> prête(s)</span>
     <button type="button" class="btn second" id="tout-choisir">Tout sélectionner</button>
     <button type="button" class="btn" id="partager-selection">Partager / AirDrop</button>
+    <button type="button" class="btn second danger" id="supprimer-selection">Supprimer</button>
     {% if est_mac %}<button type="button" class="btn second" id="finder-selection">Afficher dans le Finder</button>{% endif %}
   </div>
 </div>
@@ -146,6 +149,7 @@
         <button type="button" class="btn partager">Partager / AirDrop</button>
         <a class="btn second telecharger">Télécharger</a>
         {% if est_mac %}<button type="button" class="btn second finder">Afficher dans le Finder</button>{% endif %}
+        <button type="button" class="btn second danger supprimer">Supprimer</button>
       </div>
       <p class="note note-resultat"></p>
     </div>
@@ -335,6 +339,7 @@ function termine(v, d) {
   coche.checked = true;  // une vidéo qui vient de finir est sélectionnée d'office
   coche.onchange = majBarres;
   $('.partager').onclick = ev => partager([v], ev.currentTarget);
+  confirmerPuis($('.supprimer'), 'Confirmer la suppression', () => supprimer([v]));
   const f = $('.finder');
   if (f) f.onclick = () => fetch(`/api/finder/${encodeURIComponent(d.nom_sortie)}`, { method: 'POST' });
   // Hors app Mac : on précharge le fichier, car le partage du navigateur
@@ -358,7 +363,10 @@ function majBarres() {
   $id('nb-choisies').textContent = ch.length;
   $id('partager-selection').disabled = ch.length === 0;
   $id('partager-selection').textContent = ch.length > 1 ? `Partager / AirDrop les ${ch.length} vidéos` : 'Partager / AirDrop';
-  $id('tout-choisir').textContent = ch.length === p.length ? 'Tout désélectionner' : 'Tout sélectionner';
+  $id('tout-choisir').textContent = ch.length === p.length ? 'Tout désélectionner' : `Tout sélectionner (${p.length})`;
+  const sup = $id('supprimer-selection');
+  sup.disabled = ch.length === 0;
+  if (!sup.classList.contains('confirmer')) sup.textContent = ch.length > 1 ? `Supprimer les ${ch.length}` : 'Supprimer';
   const fs = $id('finder-selection'); if (fs) fs.disabled = ch.length === 0;
 }
 
@@ -369,6 +377,30 @@ $id('tout-choisir').onclick = () => {
   majBarres();
 };
 $id('partager-selection').onclick = ev => partager(choisies(), ev.currentTarget);
+confirmerPuis($id('supprimer-selection'), () => `Confirmer : supprimer ${choisies().length} vidéo(s)`, () => supprimer(choisies()));
+
+// Pas de fenêtre « Êtes-vous sûr ? » (bloquée dans l'app Mac) : le 1er clic
+// arme le bouton (rouge, texte de confirmation), le 2e dans les 4 s supprime.
+function confirmerPuis(bouton, texte, action) {
+  let arme = null, original = '';
+  bouton.addEventListener('click', () => {
+    if (arme) { clearTimeout(arme); arme = null; bouton.classList.remove('confirmer'); bouton.textContent = original; action(); return; }
+    original = bouton.textContent;
+    bouton.textContent = typeof texte === 'function' ? texte() : texte;
+    bouton.classList.add('confirmer');
+    arme = setTimeout(() => { arme = null; bouton.classList.remove('confirmer'); bouton.textContent = original; majBarres(); }, 4000);
+  });
+}
+
+// Supprime les vidéos améliorées (le fichier de sortie), jamais l'original.
+async function supprimer(videos) {
+  for (const v of videos) {
+    await fetch(`/api/supprimer/${v.job.id}`, { method: 'POST' }).catch(() => {});
+    VIDEOS.splice(VIDEOS.indexOf(v), 1);
+    v.carte.remove();
+  }
+  majBarres();
+}
 const fsel = $id('finder-selection');
 if (fsel) fsel.onclick = () => choisies().forEach(v => fetch(`/api/finder/${encodeURIComponent(v.pret.nom)}`, { method: 'POST' }));
 

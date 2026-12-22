@@ -179,6 +179,21 @@ def api_annuler(job_id):
     return jsonify(ok=True)
 
 
+@app.route("/api/supprimer/<job_id>", methods=["POST"])
+def api_supprimer(job_id):
+    """Supprime une vidéo prête (le fichier amélioré, jamais l'original)."""
+    with LOCK:
+        job = JOBS.get(job_id)
+        if not job or job["statut"] not in ("termine", "erreur"):
+            return jsonify(erreur="Vidéo introuvable ou encore en cours."), 404
+        JOBS.pop(job_id, None)
+    if job.get("nom_sortie"):
+        chemin = (OUTPUT_DIR / job["nom_sortie"]).resolve()
+        if chemin.parent == OUTPUT_DIR.resolve():
+            chemin.unlink(missing_ok=True)
+    return jsonify(ok=True)
+
+
 @app.route("/api/etat/<job_id>")
 def api_etat(job_id):
     with LOCK:
