@@ -114,20 +114,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
     // MARK: - Pont JS -> natif
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let corps = message.body as? [String: Any], let action = corps["action"] as? String else { return }
-        journaliser("Message de la page : \(action)")
+        guard let corps = message.body as? [String: Any], let action = corps["action"] as? String else {
+            journaliser("Message de la page illisible : \(message.body)")
+            return
+        }
+        if action == "log" {
+            journaliser("Page : \((corps["texte"] as? String) ?? "")")
+            return
+        }
+        journaliser("Action demandée par la page : \(action)")
+        let chemins = (corps["chemins"] as? [String]) ?? []
         switch action {
         case "choisir":
-            ouvrirSelecteur()
+            ouvrirSelecteur(mode: (corps["mode"] as? String) ?? "video")
+        case "airdrop":
+            airdrop(chemins: chemins, options: corps)
         case "partager":
-            let chemins = (corps["chemins"] as? [String]) ?? []
             partager(chemins: chemins, options: corps)
+        case "finder":
+            afficherDansFinder(chemins: chemins)
+        case "telecharger":
+            copierDansTelechargements(chemins: chemins)
         default:
-            break
+            journaliser("Action inconnue : \(action)")
         }
     }
 
-    private func ouvrirSelecteur() {
+    private func ouvrirSelecteur(mode: String) {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         let panel = NSOpenPanel()
@@ -135,7 +148,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
         panel.prompt = "Ajouter"
-        panel.message = "Choisis une ou plusieurs vidéos (⌘ ou ⇧ pour en sélectionner plusieurs)"
+        panel.message = mode == "photo"
+            ? "Choisis une ou plusieurs photos (⌘A pour tout sélectionner)"
+            : "Choisis une ou plusieurs vidéos (⌘A pour tout sélectionner)"
         panel.begin { reponse in
             if reponse == .OK { self.envoyerFichiersALaPage(panel.urls) }
         }
@@ -148,36 +163,116 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         webView.evaluateJavaScript("window.__fichiersNatifs && window.__fichiersNatifs(\(json))")
     }
 
-    // Menu de partage macOS (AirDrop en tête) avec toutes les vidéos
-    // sélectionnées. Seuls des fichiers du dossier de sortie de l'Upscaler
-    // sont acceptés.
-    private func partager(chemins: [String], options: [String: Any]) {
+    // Seuls des fichiers existants du dossier de sortie de l'Upscaler sont acceptés.
+    private func fichiersValides(_ chemins: [String]) -> [URL] {
+        let dossier = DOSSIER_SORTIES.resolvingSymlinksInPath().path
         let fichiers = chemins.map { URL(fileURLWithPath: $0).standardizedFileURL }.filter {
-            $0.deletingLastPathComponent().path == DOSSIER_SORTIES.path
+            $0.resolvingSymlinksInPath().deletingLastPathComponent().path == dossier
                 && FileManager.default.fileExists(atPath: $0.path)
         }
-        guard !fichiers.isEmpty else {
-            appelerErreur("Aucune vidéo à partager (fichiers déplacés ou supprimés ?).")
-            return
+        journaliser("\(fichiers.count)/\(chemins.count) fichier(s) valides pour l'action")
+        if fichiers.isEmpty {
+            repondre("Aucun fichier trouvé (déplacé ou supprimé ?). Dossier : Documents/Upscaler/sorties", erreur: true)
         }
+        return fichiers
+    }
+
+    private func pluriel(_ n: Int) -> String { n > 1 ? "\(n) fichiers" : "le fichier" }
+
+    // AirDrop direct : ouvre la fenêtre AirDrop de macOS sans passer par le
+    // menu de partage (le plus fiable).
+    private func airdrop(chemins: [String], options: [String: Any]) {
+        let fichiers = fichiersValides(chemins)
+        guard !fichiers.isEmpty else { return }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
-        let x = (options["x"] as? Double) ?? 0
-        let y = (options["y"] as? Double) ?? 0
-        let largeur = (options["width"] as? Double) ?? 0
-        let hauteur = (options["height"] as? Double) ?? 0
-        // Origine web en haut-à-gauche, AppKit en bas-à-gauche : on inverse Y.
-        let rectVue = NSRect(x: x, y: webView.bounds.height - y - hauteur, width: largeur, height: hauteur)
+        guard let service = NSSharingService(named: .sendViaAirDrop), service.canPerform(withItems: fichiers) else {
+            journaliser("AirDrop indisponible, repli sur le menu de partage")
+            repondre("AirDrop n'est pas disponible directement (Wi-Fi/Bluetooth coupés ?) : j'ouvre le menu de partage.", erreur: true)
+            partager(chemins: chemins, options: options)
+            return
+        }
+        service.perform(withItems: fichiers)
+        journaliser("Fenêtre AirDrop ouverte pour \(fichiers.count) fichier(s)")
+        repondre("AirDrop ouvert avec \(pluriel(fichiers.count)) : choisis l'appareil.")
+    }
+
+    // Menu de partage macOS (AirDrop, Messages, Mail...), ancré sur le bouton.
+    private func partager(chemins: [String], options: [String: Any]) {
+        let fichiers = fichiersValides(chemins)
+        guard !fichiers.isEmpty else { return }
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        let x = (options["x"] as? NSNumber)?.doubleValue ?? 0
+        let y = (options["y"] as? NSNumber)?.doubleValue ?? 0
+        let largeur = max((options["width"] as? NSNumber)?.doubleValue ?? 1, 1)
+        let hauteur = max((options["height"] as? NSNumber)?.doubleValue ?? 1, 1)
+        let bornes = webView.bounds
+        // Coordonnées de la page : origine en haut à gauche. On les convertit
+        // selon le sens de la vue, puis on garde le rectangle DANS la fenêtre
+        // (sinon macOS n'affiche pas le menu).
+        var rect = NSRect(x: x, y: webView.isFlipped ? y : bornes.height - y - hauteur, width: largeur, height: hauteur)
+        if !bornes.intersects(rect) || rect.minX < 0 || rect.minY < 0 || rect.maxX > bornes.maxX || rect.maxY > bornes.maxY {
+            rect = NSRect(x: bornes.midX - 1, y: bornes.midY - 1, width: 2, height: 2)
+        }
         let picker = NSSharingServicePicker(items: fichiers)
         pickerPartage = picker
-        picker.show(relativeTo: rectVue, of: webView, preferredEdge: .minY)
-        journaliser("Menu de partage affiché pour \(fichiers.count) vidéo(s)")
+        picker.show(relativeTo: rect, of: webView, preferredEdge: .minY)
+        journaliser("Menu de partage affiché pour \(fichiers.count) fichier(s)")
+    }
+
+    private func afficherDansFinder(chemins: [String]) {
+        let fichiers = fichiersValides(chemins)
+        guard !fichiers.isEmpty else { return }
+        NSWorkspace.shared.activateFileViewerSelecting(fichiers)
+        journaliser("Finder ouvert sur \(fichiers.count) fichier(s)")
+        repondre("Finder ouvert : \(pluriel(fichiers.count)) sélectionné(s).")
+    }
+
+    // « Télécharger » : copie dans le dossier Téléchargements (sans écraser).
+    private func copierDansTelechargements(chemins: [String]) {
+        let fichiers = fichiersValides(chemins)
+        guard !fichiers.isEmpty else { return }
+        let dossier = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads")
+        var copies: [URL] = []
+        var echecs = 0
+        for fichier in fichiers {
+            var destination = dossier.appendingPathComponent(fichier.lastPathComponent)
+            let base = destination.deletingPathExtension().lastPathComponent
+            let ext = destination.pathExtension
+            var compteur = 1
+            while FileManager.default.fileExists(atPath: destination.path) {
+                destination = dossier.appendingPathComponent(ext.isEmpty ? "\(base) (\(compteur))" : "\(base) (\(compteur)).\(ext)")
+                compteur += 1
+            }
+            do {
+                try FileManager.default.copyItem(at: fichier, to: destination)
+                copies.append(destination)
+            } catch {
+                echecs += 1
+                journaliser("Échec copie \(fichier.lastPathComponent) : \(error.localizedDescription)")
+            }
+        }
+        if !copies.isEmpty { NSWorkspace.shared.activateFileViewerSelecting(copies) }
+        if echecs > 0 {
+            repondre("\(copies.count) copié(s) dans Téléchargements, \(echecs) en échec (voir ~/Library/Logs/Upscaler.log).", erreur: true)
+        } else {
+            repondre("\(copies.count > 1 ? "\(copies.count) fichiers copiés" : "Fichier copié") dans Téléchargements.")
+        }
+    }
+
+    // Réponse visible dans la page (bandeau en bas de la fenêtre).
+    private func repondre(_ texte: String, erreur: Bool = false) {
+        journaliser("Réponse à la page : \(texte)")
+        guard let donnees = try? JSONSerialization.data(withJSONObject: [texte]),
+              let json = String(data: donnees, encoding: .utf8) else { return }
+        let arguments = String(json.dropFirst().dropLast())
+        webView.evaluateJavaScript("window.__retourNatif && window.__retourNatif(\(arguments), \(erreur ? "true" : "false"))")
     }
 
     private func appelerErreur(_ texte: String) {
-        guard let donnees = try? JSONSerialization.data(withJSONObject: [texte]),
-              let json = String(data: donnees, encoding: .utf8) else { return }
-        webView.evaluateJavaScript("window.__erreurNative && window.__erreurNative.apply(null, \(json))")
+        repondre(texte, erreur: true)
     }
 
     // MARK: - Bouton « Télécharger » -> copie dans Téléchargements

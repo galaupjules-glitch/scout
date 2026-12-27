@@ -11,13 +11,13 @@ PYINSTALLER="${PYINSTALLER:-$HOME/Library/Python/3.9/bin/pyinstaller}"
 if [ -z "$PYINSTALLER" ]; then
   echo "PyInstaller introuvable : python3 -m pip install --user pyinstaller"; exit 1
 fi
-python3 -c "import flask, imageio_ffmpeg, cv2, numpy" 2>/dev/null || \
-  python3 -m pip install --user flask imageio-ffmpeg opencv-python-headless numpy
+python3 -c "import flask, imageio_ffmpeg, cv2, numpy, PIL, pillow_heif" 2>/dev/null || \
+  python3 -m pip install --user flask imageio-ffmpeg opencv-python-headless numpy pillow pillow-heif
 
 echo "1/4 — Construction du serveur Python (PyInstaller)..."
 rm -rf build-upscaler dist-upscaler-serveur
 "$PYINSTALLER" --noconfirm --distpath dist-upscaler-serveur --workpath build-upscaler --specpath build-upscaler \
-  --name Upscaler --onedir --console --collect-binaries imageio_ffmpeg \
+  --name Upscaler --onedir --console --collect-binaries imageio_ffmpeg --collect-all pillow_heif --hidden-import PIL.ImageCms \
   --add-data "$(pwd)/templates:templates" --add-data "$(pwd)/static:static" \
   upscaler_web.py >/dev/null
 

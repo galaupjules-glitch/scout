@@ -184,6 +184,7 @@ def analyser(path):
     info["conteneur"] = path.suffix.lower()
     info["fps_float"] = round(float(info["fps"]), 3) if info["fps"] else None
     info["nom_resolution"] = nom_resolution(info["petit_cote"])
+    info["type"] = "video"
     info["conseil"] = conseiller(info)
     if info["fps"]:
         info["fps"] = str(info["fps"])  # Fraction -> texte (JSON)
@@ -440,6 +441,180 @@ def upscale(src, dst, info, cible, moteur="fidele", nettete=True, intensite=0.8,
         upscale_fidele(src, dst, info, cible, nettete=nettete, progression=progression, threads=threads)
     if progression:
         progression(1.0)
+
+
+# ================================================================ PHOTOS ===
+# Même logique que pour les vidéos : analyse, conseil franc, agrandissement
+# fidèle (Lanczos + netteté douce) ou IA (Real-ESRGAN). Le profil couleur
+# (ICC, ex. Display P3 des iPhone) et les métadonnées sont conservés, et
+# l'orientation de la photo est appliquée : les couleurs ne bougent pas.
+
+EXT_PHOTO = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".tif", ".tiff", ".bmp"}
+EXT_VIDEO = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".webm", ".3gp", ".wmv", ".flv",
+             ".mpeg", ".mpg", ".ts", ".m2ts", ".mts"}
+FORMATS_PHOTO_OK = {"JPEG", "PNG"}
+
+
+def est_photo(path):
+    return Path(path).suffix.lower() in EXT_PHOTO
+
+
+def _ouvrir_photo(path):
+    """(image Pillow déjà tournée dans le bon sens, format d'origine)."""
+    from PIL import Image, ImageOps
+    path = Path(path)
+    if path.suffix.lower() in (".heic", ".heif"):
+        try:
+            import pillow_heif
+            pillow_heif.register_heif_opener()
+        except ImportError:
+            if sys.platform != "darwin":
+                raise ValueError("Format HEIC non pris en charge sur cet ordinateur.")
+            # secours Mac : conversion par l'outil intégré de macOS
+            tmp = Path(tempfile.mkdtemp(prefix="upscale_heic_")) / "photo.jpg"
+            subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "best",
+                            str(path), "--out", str(tmp)], check=True, capture_output=True)
+            path = tmp
+    img = Image.open(path)
+    fmt = (img.format or path.suffix.lstrip(".")).upper()
+    img.load()
+    return ImageOps.exif_transpose(img), fmt
+
+
+def analyser_photo(path):
+    img, fmt = _ouvrir_photo(path)
+    w, h = img.size
+    info = {
+        "type": "photo", "largeur": w, "hauteur": h, "petit_cote": min(w, h),
+        "orientation": "verticale" if h > w else ("horizontale" if w > h else "carrée"),
+        "codec": fmt.lower(), "format": fmt, "conteneur": Path(path).suffix.lower(),
+        "transparence": img.mode in ("RGBA", "LA", "PA") or "transparency" in img.info,
+        "profil_couleur": bool(img.info.get("icc_profile")), "hdr": False,
+        "bits": 16 if img.mode in ("I;16", "I", "RGB;16") else 8,
+        "duree": 0, "fps": None, "fps_float": None, "debit": 0, "audio": None,
+    }
+    info["nom_resolution"] = f"{w}×{h}"
+    info["conseil"] = conseiller_photo(info)
+    return info
+
+
+def conseiller_photo(info):
+    pc = info["petit_cote"]
+    remarques = []
+    if info["profil_couleur"]:
+        remarques.append("Profil couleur détecté (ex. Display P3 d'iPhone) : il est conservé, les couleurs ne bougent pas.")
+    if info["transparence"]:
+        remarques.append("Photo avec transparence : la sortie reste en PNG pour la garder.")
+    if pc >= 1080 * 0.97:
+        if info["format"] in FORMATS_PHOTO_OK:
+            return {
+                "verdict": "optimale", "cible": "origine",
+                "titre": f"Déjà en haute définition ({info['largeur']}×{info['hauteur']}) — aucune retouche nécessaire",
+                "message": "Instagram, TikTok et X affichent les photos en 1080 px de large au maximum : la tienne "
+                           "est déjà au-dessus. La retraiter n'apporterait rien. Publie-la telle quelle.",
+                "remarques": remarques,
+            }
+        return {
+            "verdict": "conversion", "cible": "origine",
+            "titre": f"Résolution déjà bonne — conversion en JPEG conseillée",
+            "message": f"La résolution est parfaite, mais le format {info['format']} n'est pas accepté partout. "
+                       "Conseil : convertir en JPEG haute qualité sans changer la taille.",
+            "remarques": remarques,
+        }
+    if pc < 500:
+        remarques.append("Photo très petite : le moteur IA donnera un résultat bien plus net que l'agrandissement classique.")
+    return {
+        "verdict": "upscale", "cible": 1080,
+        "titre": f"Photo en {info['largeur']}×{info['hauteur']} — passage en 1080 px conseillé",
+        "message": "1080 px (petit côté) est la taille maximale qu'affichent Instagram, TikTok et X. "
+                   "Au-delà, ces réseaux la redescendent eux-mêmes.",
+        "remarques": remarques,
+    }
+
+
+def extension_sortie_photo(info):
+    return ".png" if info.get("transparence") or info.get("format") == "PNG" else ".jpg"
+
+
+def upscale_photo(src, dst, info, cible, moteur="fidele", nettete=True, intensite=0.8, progression=None):
+    import cv2
+    import numpy as np
+    from PIL import Image
+
+    img, _fmt = _ouvrir_photo(src)
+    icc = img.info.get("icc_profile")
+    exif = img.getexif()
+    alpha = img.getchannel("A") if img.mode in ("RGBA", "LA", "PA") else None
+    rgb = np.asarray(img.convert("RGB"))
+    w, h = dimensions_cible(info, cible)
+    agrandit = min(w, h) > info["petit_cote"]
+    if progression:
+        progression(0.1)
+
+    binaire = moteur_ia()
+    if moteur == "ia" and agrandit and binaire:
+        with tempfile.TemporaryDirectory(prefix="upscale_photo_ia_") as tmp:
+            entree, sortie = Path(tmp, "in.png"), Path(tmp, "out.png")
+            cv2.imwrite(str(entree), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+            modeles = binaire.parent / "models"
+            r = subprocess.run([str(binaire), "-i", str(entree), "-o", str(sortie), "-n", "realesrgan-x4plus",
+                                "-s", "4", "-f", "png"] + (["-m", str(modeles)] if modeles.exists() else []),
+                               capture_output=True, text=True)
+            if r.returncode != 0 or not sortie.exists():
+                raise RuntimeError(f"Real-ESRGAN a échoué : {r.stderr.strip()[-400:]}")
+            ia = cv2.cvtColor(cv2.imread(str(sortie), cv2.IMREAD_COLOR), cv2.COLOR_BGR2RGB)
+        res = cv2.resize(ia, (w, h), interpolation=cv2.INTER_AREA)
+        if intensite < 1:
+            classique = cv2.resize(rgb, (w, h), interpolation=cv2.INTER_LANCZOS4)
+            res = cv2.addWeighted(res, intensite, classique, 1 - intensite, 0)
+    else:
+        interp = cv2.INTER_LANCZOS4 if agrandit else cv2.INTER_AREA
+        res = cv2.resize(rgb, (w, h), interpolation=interp) if (w, h) != (rgb.shape[1], rgb.shape[0]) else rgb.copy()
+        if nettete and agrandit:
+            flou = cv2.GaussianBlur(res, (0, 0), 1.0)
+            res = cv2.addWeighted(res, 1.35, flou, -0.35, 0)  # netteté douce, sans halo marqué
+    if progression:
+        progression(0.8)
+
+    sortie = Image.fromarray(res)
+    options = {}
+    if icc:
+        options["icc_profile"] = icc
+    if exif:
+        exif.pop(0x0112, None)  # orientation déjà appliquée aux pixels
+        options["exif"] = exif.tobytes()
+    dst = Path(dst)
+    if dst.suffix.lower() == ".png":
+        if alpha is not None:
+            sortie.putalpha(alpha.resize((w, h), Image.LANCZOS))
+        sortie.save(dst, format="PNG", optimize=False, **options)
+    else:
+        sortie.save(dst, format="JPEG", quality=95, subsampling=0, optimize=True, **options)
+    if progression:
+        progression(1.0)
+
+
+CODECS_IMAGE = {"mjpeg", "png", "bmp", "tiff", "webp", "gif", "jpeg2000", "heif"}
+
+
+def analyser_media(path):
+    if est_photo(path):
+        return analyser_photo(path)
+    info = analyser(path)
+    # photo déguisée (ex. image renommée en .mp4) : on la traite comme une photo
+    if info.get("codec") in CODECS_IMAGE and (info.get("duree") or 0) < 0.5:
+        try:
+            return analyser_photo(path)
+        except Exception:  # noqa: BLE001
+            pass
+    return info
+
+
+def upscale_media(src, dst, info, cible, moteur="fidele", nettete=True, intensite=0.8, progression=None, threads=0):
+    if info.get("type") == "photo":
+        upscale_photo(src, dst, info, cible, moteur, nettete, intensite, progression)
+    else:
+        upscale(src, dst, info, cible, moteur, nettete, intensite, progression, threads)
 
 
 # ------------------------------------------------------------------- CLI ---

@@ -31,8 +31,8 @@ OUTPUT_DIR = BASE_DIR / "sorties"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-EXTENSIONS = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".webm", ".3gp", ".wmv", ".flv",
-              ".mpeg", ".mpg", ".ts", ".m2ts", ".mts"}
+# vidéos ET photos : le type est détecté tout seul à l'extension
+EXTENSIONS = upscaler.EXT_VIDEO | upscaler.EXT_PHOTO
 
 app = Flask(__name__, template_folder=str(upscaler.DOSSIER_SCRIPT / "templates"),
             static_folder=str(upscaler.DOSSIER_SCRIPT / "static"))
@@ -40,7 +40,7 @@ app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024 * 1024  # 4 Go
 
 JOBS = {}
 LOCK = threading.Lock()
-FILE = queue.Queue()  # une vidéo à la fois : ffmpeg utilise déjà tous les coeurs
+FILE = queue.Queue()  # un fichier à la fois : ffmpeg / l'IA utilisent déjà tous les coeurs
 
 
 def _maj(job_id, **champs):
@@ -55,7 +55,7 @@ def _ouvrier():
             job = dict(JOBS[job_id])
         _maj(job_id, statut="traitement", debut=time.time())
         try:
-            upscaler.upscale(
+            upscaler.upscale_media(
                 job["source"], job["sortie_tmp"], job["info"], job["cible"],
                 moteur=job["moteur"], nettete=job["nettete"], intensite=job["intensite"],
                 progression=lambda p, j=job_id: _maj(j, progression=p),
@@ -85,16 +85,23 @@ def _public(job):
 
 def _creer_job(source, nom_original, garder_source):
     try:
-        info = upscaler.analyser(source)
+        info = upscaler.analyser_media(source)
     except Exception as exc:  # noqa: BLE001
+        traceback.print_exc()
         if not garder_source:
             Path(source).unlink(missing_ok=True)
-        return jsonify(erreur=f"Impossible de lire cette vidéo : {exc}"), 400
+        quoi = "cette photo" if upscaler.est_photo(source) else "cette vidéo"
+        return jsonify(erreur=f"Impossible de lire {quoi} : {exc}"), 400
     job_id = uuid.uuid4().hex[:10]
     with LOCK:
         JOBS[job_id] = {"id": job_id, "statut": "analyse", "nom_original": nom_original,
                         "source": str(source), "garder_source": garder_source, "info": info, "progression": 0}
         return jsonify(_public(JOBS[job_id]))
+
+
+def _format_refuse(ext):
+    return (f"Format non pris en charge ({ext or 'sans extension'}). Vidéos : MP4, MOV, M4V, AVI, MKV, WEBM… "
+            "Photos : JPG, PNG, HEIC, WEBP, TIFF.")
 
 
 @app.route("/")
@@ -112,7 +119,7 @@ def api_analyser():
         return jsonify(erreur="Aucun fichier reçu."), 400
     ext = Path(fichier.filename).suffix.lower()
     if ext not in EXTENSIONS:
-        return jsonify(erreur=f"Format non supporté ({ext})."), 400
+        return jsonify(erreur=_format_refuse(ext)), 400
     source = UPLOAD_DIR / f"{uuid.uuid4().hex[:10]}{ext}"
     fichier.save(source)
     return _creer_job(source, fichier.filename, garder_source=False)
@@ -129,7 +136,7 @@ def api_analyser_chemin():
     if not chemin.is_absolute() or not chemin.is_file():
         return jsonify(erreur="Fichier introuvable."), 400
     if chemin.suffix.lower() not in EXTENSIONS:
-        return jsonify(erreur=f"Format non supporté ({chemin.suffix})."), 400
+        return jsonify(erreur=_format_refuse(chemin.suffix)), 400
     return _creer_job(chemin, chemin.name, garder_source=True)
 
 
@@ -138,7 +145,7 @@ def api_lancer(job_id):
     with LOCK:
         job = JOBS.get(job_id)
     if not job or job["statut"] != "analyse":
-        return jsonify(erreur="Vidéo inconnue ou déjà traitée."), 404
+        return jsonify(erreur="Fichier inconnu ou déjà traité."), 404
     d = request.get_json(force=True, silent=True) or {}
     cible = d.get("cible", job["info"]["conseil"]["cible"])
     if cible != "origine":
@@ -153,16 +160,22 @@ def api_lancer(job_id):
         intensite = max(0.3, min(1.0, float(d.get("intensite", 0.8))))
     except (TypeError, ValueError):
         intensite = 0.8
-    w, h = upscaler.dimensions_cible(job["info"], cible)
-    nom = f"{Path(job['nom_original']).stem}_{upscaler.nom_resolution(min(w, h))}"
-    nom_sortie = f"{nom}.mp4"
+    info = job["info"]
+    w, h = upscaler.dimensions_cible(info, cible)
+    if info.get("type") == "photo":
+        ext = upscaler.extension_sortie_photo(info)
+        nom = f"{Path(job['nom_original']).stem}_{min(w, h)}px"
+    else:
+        ext = ".mp4"
+        nom = f"{Path(job['nom_original']).stem}_{upscaler.nom_resolution(min(w, h))}"
+    nom_sortie = f"{nom}{ext}"
     n = 2
     while (OUTPUT_DIR / nom_sortie).exists():
-        nom_sortie = f"{nom}_{n}.mp4"
+        nom_sortie = f"{nom}_{n}{ext}"
         n += 1
     _maj(job_id, statut="attente", cible=cible, moteur=moteur, nettete=bool(d.get("nettete", True)),
          intensite=intensite, largeur=w, hauteur=h, nom_sortie=nom_sortie,
-         sortie_tmp=str(OUTPUT_DIR / f".{job_id}.tmp.mp4"))
+         sortie_tmp=str(OUTPUT_DIR / f".{job_id}.tmp{ext}"))
     FILE.put(job_id)
     return jsonify(ok=True)
 
@@ -171,7 +184,7 @@ def api_lancer(job_id):
 def api_annuler(job_id):
     with LOCK:
         job = JOBS.get(job_id)
-    if job and job["statut"] == "analyse":
+    if job and job["statut"] in ("analyse", "erreur"):
         if not job.get("garder_source"):
             Path(job["source"]).unlink(missing_ok=True)
         with LOCK:
@@ -214,6 +227,17 @@ def _chemin_sortie(nom):
 def fichier(nom):
     _chemin_sortie(nom)
     return send_from_directory(OUTPUT_DIR, nom, as_attachment=request.args.get("dl") == "1")
+
+
+@app.route("/api/finder", methods=["POST"])
+def finder_plusieurs():
+    """Ouvre UNE fenêtre du Finder avec tous les fichiers demandés sélectionnés."""
+    noms = (request.get_json(silent=True) or {}).get("noms") or []
+    chemins = [str(_chemin_sortie(n)) for n in noms if isinstance(n, str)]
+    if sys.platform != "darwin":
+        return jsonify(erreur="Disponible sur Mac uniquement."), 400
+    subprocess.run(["open", "-R"] + (chemins or [str(OUTPUT_DIR)]), check=False)
+    return jsonify(ok=True)
 
 
 @app.route("/api/finder/<path:nom>", methods=["POST"])
