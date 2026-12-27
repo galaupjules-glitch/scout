@@ -32,6 +32,7 @@ sleep 1
 rm -rf "$DEST/Upscaler.app"
 ditto "$TMP/app/Upscaler.app" "$DEST/Upscaler.app"
 xattr -dr com.apple.quarantine "$DEST/Upscaler.app" 2>/dev/null || true
+touch "$DEST/Upscaler.app"  # pour que le Dock affiche tout de suite la nouvelle icône
 
 echo "4/4 Ouverture…"
 open "$DEST/Upscaler.app"

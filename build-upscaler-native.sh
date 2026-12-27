@@ -25,6 +25,7 @@ CIBLE_MIN="14.0"
 echo "2/4 — Compilation de la fenêtre native (Swift, macOS $CIBLE_MIN+)..."
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp upscaler-native/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"  # icône (dessinée par upscaler-native/icone.py)
 swiftc -O -target "$(uname -m)-apple-macos$CIBLE_MIN" \
   upscaler-native/main.swift -o "$APP/Contents/MacOS/Upscaler" -framework Cocoa -framework WebKit
 
@@ -45,8 +46,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleDisplayName</key><string>Upscaler</string>
   <key>CFBundleIdentifier</key><string>com.ryva.upscaler</string>
   <key>CFBundleExecutable</key><string>Upscaler</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0.0</string>
+  <key>CFBundleShortVersionString</key><string>1.1.0</string>
   <key>LSMinimumSystemVersion</key><string>$CIBLE_MIN</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict></plist>

@@ -107,6 +107,7 @@ jobs:
           echo "Serveur de l'app OK"
           kill %1 || true
           test -x dist/Upscaler.app/Contents/MacOS/Upscaler
+          test -s dist/Upscaler.app/Contents/Resources/AppIcon.icns && grep -q AppIcon dist/Upscaler.app/Contents/Info.plist
 
       - name: Zip
         run: ditto -c -k --keepParent dist/Upscaler.app "Upscaler-macOS-${{ matrix.arch }}.zip"
