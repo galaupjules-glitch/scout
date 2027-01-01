@@ -27,6 +27,7 @@ import asyncio
 import os
 import re
 import sqlite3
+import sys
 import time
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -464,6 +465,14 @@ async def setup(ctx):
     if g is None or not (ctx.author.guild_permissions.administrator or ctx.author == g.owner):
         return
     await ctx.reply("Setting up the Vexa channels…")
+    try:
+        await installer(g)
+    except discord.Forbidden:
+        return await ctx.send("I am missing permissions. Give my role **Administrator** in Server Settings > Roles.")
+    await ctx.send("✅ Done. Channels and messages are in place. Type `!help` to see the commands.")
+
+
+async def installer(g):
     r = lambda n: discord.utils.get(g.roles, name=n)
     boss, mgmt, chatter, trainee = r(ROLE_BOSS), r(ROLE_MGMT), r(ROLE_CHATTER), r(ROLE_TRAINEE)
     if not trainee:
@@ -580,7 +589,7 @@ async def setup(ctx):
         if not deja:
             await regles.send("Read the rules above, then click to accept them.", view=VueRegles())
 
-    await ctx.send("✅ Done. Channels and messages are in place. Type `!help` to see the commands.")
+    print(f"  ✅ Salons et messages en place sur « {g.name} ».")
 
 
 # ───────────────────────── démarrage ─────────────────────────
@@ -588,7 +597,20 @@ async def setup(ctx):
 async def on_ready():
     if not surveiller_pauses.is_running():
         surveiller_pauses.start()
-    print(f"VexaBot connecté : {bot.user} sur {', '.join(g.name for g in bot.guilds)}")
+    print(f"\n✅ VexaBot connecté : {bot.user}")
+    if not bot.guilds:
+        print("⚠️  Le bot n'est sur aucun serveur. Invite-le sur ton serveur Vexa.")
+    for g in bot.guilds:
+        if not g.me.guild_permissions.administrator:
+            print(f"⚠️  Sur « {g.name} », le bot n'est pas Administrateur. Discord > Paramètres du serveur > Rôles >"
+                  " rôle du bot (VexaBot) > active « Administrateur ». Puis relance.")
+            continue
+        print(f"  Installation des salons sur « {g.name} »…")
+        try:
+            await installer(g)
+        except Exception as e:
+            print(f"  ❌ Erreur pendant l'installation : {e!r}")
+    print("\nLe bot tourne. Laisse cette fenêtre ouverte.\n")
 
 
 @bot.event
@@ -613,4 +635,13 @@ if __name__ == "__main__":
     if not TOKEN:
         raise SystemExit("Mets le token : DISCORD_TOKEN=... python3 vexa_bot.py")
     init_db()
-    bot.run(TOKEN)
+    try:
+        bot.run(TOKEN.strip(), log_handler=None)
+    except discord.LoginFailure:
+        print("\n❌ TOKEN FAUX. Va sur discord.com/developers/applications > VexaBot > Bot > Réinitialiser le token > Copier.")
+        sys.exit(2)
+    except discord.PrivilegedIntentsRequired:
+        print("\n❌ IL MANQUE 2 OPTIONS. Va sur discord.com/developers/applications > VexaBot > Bot, descends à")
+        print("   « Privileged Gateway Intents », active « Server Members Intent » ET « Message Content Intent »,")
+        print("   clique sur « Enregistrer les modifications ».")
+        sys.exit(3)
