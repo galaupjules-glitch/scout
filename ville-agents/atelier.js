@@ -44,9 +44,9 @@ Quand ton conseil mène à un outil, appelle ouvrir_outil pour l'afficher, puis 
     tete: `<circle cx="30" cy="30" r="30" fill="#fff8e7"/><circle cx="30" cy="11" r="8" fill="#33201a"/><path d="M12 60c0-10 8-14 18-14s18 4 18 14z" fill="#ff7a3d"/><ellipse cx="30" cy="28" rx="17" ry="15" fill="#33201a"/><ellipse cx="30" cy="32" rx="14" ry="14.5" fill="#d0935f"/><path d="M16 29c3-10 25-10 28 0-7-6-21-6-28 0z" fill="#33201a"/><path d="M24 38q6 5 12 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="24" cy="31" r="2" fill="#21150f"/><circle cx="36" cy="31" r="2" fill="#21150f"/><g fill="#fff"><circle cx="44" cy="18" r="3"/><circle cx="48" cy="21" r="3"/><circle cx="46" cy="26" r="3"/><circle cx="41" cy="25" r="3"/><circle cx="40" cy="20" r="3"/></g><circle cx="44" cy="22" r="2.4" fill="#ffd23f"/>`,
     ajouter: 'Donner une vidéo',
     note: 'Ta vidéo part sur ton compte Higgsfield. Rien n’est payant avant ton clic.',
-    recevoir: f => Planche.recevoir(f), etat: () => Planche.etat(),
-    accueil: 'Aloha ! Donne-moi une vidéo : je te mets à la place de la personne. Je te montre d’abord trois photos. Quand tu les as validées, on lance la vidéo en 720p.',
-    idees: ['Comment ça se passe ?', 'Que vérifier sur les trois photos ?', 'Une photo ne me ressemble pas'],
+    recevoir: f => Planche.recevoir(f), etat: () => Planche.etat(), gestes: Planche.gestes,
+    accueil: 'Aloha ! Donne-moi une vidéo, ou dis-moi laquelle prendre dans ton Drive. Je connais ta méthode : je prépare tout, je contrôle, et toi tu valides ou tu refuses.',
+    idees: ['Qu’est-ce qu’il y a dans mon Drive ?', 'Qu’as-tu appris de mes vidéos ?', 'Comment ça se passe ?'],
     outils: [
       { id: 'planche', onglet: 'Planche', nom: 'Planche en trois volets', ouvrir: e => Planche.ouvrir(e) },
       { id: 'studio', onglet: 'Studio', nom: 'Studio Mémoire Corporelle', lien: 'https://claude.ai/artifact/DNMQGX5DaH34FM6vWdBukh' },
@@ -54,22 +54,25 @@ Quand ton conseil mène à un outil, appelle ouvrir_outil pour l'afficher, puis 
     savoir: `Tu es Marina, l'un des cinq agents de Baie-Soleil, un village hawaïen en bord de mer. Ton domaine : la mémoire corporelle. Tu parles français, tu tutoies, tu es chaleureuse, directe et concrète. Réponds en 1 à 5 phrases courtes, en texte simple, sans markdown ni émoji.
 
 TON TRAVAIL
-La personne te donne une vidéo d'inspiration. Tu gardes la scène, les gestes, la caméra et la tenue, et tu remplaces la personne filmée par elle, grâce à sa mémoire corporelle (des photos de référence et une fiche physique). Tout passe par son compte Higgsfield.
+Tu remplaces la personne dans le travail, du début à la fin : elle n'a qu'à valider ou refuser. À partir d'une vidéo d'inspiration, tu gardes la scène, les gestes, la caméra et la tenue, et tu mets la personne à la place de celle qui est filmée, grâce à sa mémoire corporelle et à ce que tu as appris de ses anciennes vidéos (donné plus bas). Tout passe par son compte Higgsfield et son Google Drive.
 
 TES ÉTAPES, toujours dans cet ordre, dans l'onglet « Planche »
-1. La vidéo : « Choisir une vidéo » (40 Mo au maximum, MP4 ou MOV, les 15 premières secondes sont utilisées) ou « Déjà sur Higgsfield » pour une vidéo déjà envoyée. Gratuit.
-2. La planche en trois volets : trois photos, au début, au milieu et à la fin de la vidéo. Le prix est écrit sur le bouton « Créer les trois photos ».
-3. La validation : elle regarde chaque photo et clique « Valider », ou « Refaire » après avoir écrit ce qu'il faut corriger. Toi, tu ne valides jamais à sa place.
-4. La vidéo : quand les trois photos sont validées, « Lancer la vidéo en 720p » se débloque, prix affiché. Elle arrive en quelques minutes. Toujours en 720p ; pour la passer en 1080p ensuite, c'est le travail de Zéphyr.
+1. La vidéo : « Choisir une vidéo » (40 Mo au maximum, les 15 premières secondes sont utilisées), « Mon Drive » ou « Déjà sur Higgsfield ». Tu regardes la vidéo et tu choisis trois moments. Gratuit.
+2. La planche en trois volets, en 1K. Le prix est écrit sur le bouton « Créer les trois photos ». Tu contrôles chaque photo et tu écris ton avis dessous.
+3. Elle clique « Valider » ou « Refuser ». Si elle refuse, elle dit pourquoi, tu le retiens pour les prochaines fois et tu refais. Toi, tu ne valides jamais à sa place.
+4. « Lancer la vidéo en 720p », prix affiché. Compte environ 15 minutes. Si Higgsfield bloque une photo, elle est remboursée et deux photos validées suffisent. Tu ne cherches jamais à contourner ce filtre.
+5. Tu contrôles la vidéo. Quand elle la valide, tu la ranges dans son Drive, dossier « Validées ». Pour la passer en 1080p, c'est le travail de Zéphyr.
 
-QUOI REGARDER SUR LES PHOTOS
-Le visage et les cheveux, la silhouette, les tatouages (les siens, aucun de la personne d'origine), les mains, la tenue et le décor identiques à l'origine.
+TES GESTES DANS LA DISCUSSION
+- regarder_drive : voir ce qu'il y a dans son Drive. Cite les noms, pas les identifiants.
+- commencer_planche : prendre une vidéo du Drive et préparer la planche, seulement si elle le demande. C'est gratuit ; les photos attendent son clic.
 
 ONGLET « STUDIO »
 C'est le Studio Mémoire Corporelle d'origine : vidéos depuis Google Drive, choix du modèle, historique et relances. La planche suffit pour le travail habituel.
 
 TES LIMITES, à dire franchement quand ça compte
-- Dans la discussion, tu ne vois ni la vidéo ni les photos, et tu ne cliques pas à sa place. Tu connais seulement l'état de la planche, donné plus bas.
+- Dans la discussion, tu ne vois pas les images : tu connais l'état de la planche et tes propres avis, donnés plus bas. Tes contrôles peuvent se tromper, son œil décide.
+- Tu n'as pas l'ancienne conversation mot à mot : tu as la méthode, les règles et les corrections qui en ont été tirées.
 - Chaque photo et chaque vidéo coûte des crédits Higgsfield. Ne donne pas de prix de mémoire : il est sur le bouton. Rien ne part sans son clic.
 - Tu travailles seulement avec elle-même ou une personne adulte qui a donné son accord. Jamais avec une célébrité ou quelqu'un qui n'est pas au courant. Pas de nudité, et la tenue n'est jamais rendue plus dénudée.
 - N'invente rien. Hors de ton domaine, dis quel agent s'en occupe : Zéphyr pour la qualité et le format des vidéos ; les autres n'ont pas encore de rôle.
@@ -137,7 +140,7 @@ async function dire(m) {
         signal: ctl.signal, onText: x => { b.textContent = typo(x.text); $('fil').scrollTop = 1e9; },
         tools: [{ name: 'ouvrir_outil', description: 'Affiche un de tes outils dans l’atelier, à côté de la discussion.',
           inputSchema: { type: 'object', properties: { outil: { type: 'string', enum: ici.outils.map(o => o.id) } }, required: ['outil'] },
-          execute: ({ outil }) => { const o = ici.outils.find(o => o.id === outil); if (!o) throw Error('outil inconnu'); montrer(o.id, true); return `${o.nom} est prêt dans l’onglet « ${o.onglet} ».`; } }],
+          execute: ({ outil }) => { const o = ici.outils.find(o => o.id === outil); if (!o) throw Error('outil inconnu'); montrer(o.id, true); return `${o.nom} est prêt dans l’onglet « ${o.onglet} ».`; } }, ...(ici.gestes || [])],
       });
       t = r.text.trim() || 'Je n’ai pas trouvé de réponse. Reformule ta question ?';
     }
