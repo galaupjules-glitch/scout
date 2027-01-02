@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Baie-Soleil</title>
+<meta name="claude:search" content="Ville 3D isométrique en bord de mer, sur une île ensoleillée. Cinq immeubles colorés abritent chacun un agent IA représenté par un petit robot sur le toit. On tourne autour de l'île, on zoome, on touche un immeuble pour voir son agent, et on réunit l'équipe sur la place centrale. City builder, isometric beach city, AI agents town.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&family=Shrikhand&display=swap">
+<style>
+:root{color-scheme:light;--ink:#123a4a;--sun:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#17a9c4;color:var(--ink);font:16px/1.5 Outfit,"Avenir Next",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+header{transition:opacity .25s;position:fixed;left:24px;top:18px;color:#fff;pointer-events:none}
+h1{font:400 clamp(34px,5vw,52px)/1.05 Shrikhand,Georgia,serif;margin:0;text-shadow:0 3px 0 #0b6f8a}
+header p{margin:6px 0 0;font-weight:600;text-shadow:0 1px 3px #0b5f78}
+body.pres header{opacity:0}
+button{font:inherit;font-weight:600;color:var(--ink);border:0;border-radius:99px;min-height:44px;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
+#tags button{position:fixed;left:0;top:0;padding:0 14px 0 8px;background:#fff;box-shadow:0 3px 0 #123a4a40;display:flex;align-items:center;gap:7px;min-height:36px;will-change:transform}
+#tags button::after{content:"";position:absolute;inset:-4px 0}
+#tags i{width:20px;height:20px;border-radius:50%;background:var(--c)}
+#tags button[aria-pressed=true]{background:var(--ink);color:#fff}
+#bar{position:fixed;right:24px;bottom:24px;display:flex;gap:10px}
+#bar button{padding:0 22px;background:#fff;box-shadow:0 4px 0 #0b5f7880}
+#meet{background:var(--sun)!important}
+#card{position:fixed;left:24px;bottom:24px;width:320px;background:#fff;border-radius:22px;padding:18px 20px 20px;box-shadow:0 6px 0 #0b5f7860}
+#card[hidden],#home[hidden]{display:none}
+#card h2{font:400 32px/1.05 Shrikhand,Georgia,serif;margin:0 44px 2px 0}
+#card p{margin:0}
+#role{display:block;margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--c);font-weight:600}
+#state{margin-top:10px!important;font-size:15px}
+#close{position:absolute;right:10px;top:10px;width:44px;background:none;font-size:26px;line-height:1}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font-weight:600;padding:24px;text-align:center;pointer-events:none}
+#load[hidden]{display:none}
+@media(max-width:640px){
+ header{left:16px;top:14px}
+ #tags button{font-size:14px;padding:0 10px 0 6px;min-height:32px;gap:5px}#tags i{width:16px;height:16px}
+ #bar{left:16px;right:16px;bottom:16px}#bar button{flex:1;padding:0 10px}
+ #card{left:16px;right:16px;bottom:76px;width:auto}
+}
+</style>
+</head>
+<body>
+<header><h1>Baie-Soleil</h1><p>5 immeubles, 5 agents IA</p></header>
+<div id="load">La ville se construit…</div>
+<div id="tags"></div>
+<section id="card" aria-live="polite" hidden>
+  <button id="close" aria-label="Fermer la fiche">×</button>
+  <h2 id="name"></h2><p id="place"></p><span id="role"></span>
+  <p id="state">En place, pas encore connecté à une IA.</p>
+</section>
+<div id="bar"><button id="home" hidden>Voir toute la ville</button><button id="meet" aria-pressed="false">Réunir l’équipe</button></div>
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script src="ville.js"></script>
+</body>
+</html>

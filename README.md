@@ -89,3 +89,9 @@ python3 upscaler_web.py        # ou double-clique lancer-upscaler.command
 **Application Mac (recommandé)** : `./build-upscaler-native.sh`, puis ouvre `dist/Upscaler.app` (clic droit → Ouvrir la première fois). Vraie fenêtre Mac : dépose autant de vidéos que tu veux d'un coup (glisser-déposer ou clic), « Tout améliorer avec le conseil », puis coche les vidéos prêtes et **Partager / AirDrop** ouvre le menu de partage de macOS (AirDrop, Messages, Mail...) avec toutes les vidéos cochées en une fois. Les vidéos d'origine ne sont ni copiées ni modifiées. Journal en cas de souci : `~/Library/Logs/Upscaler.log` et `Upscaler-serveur.log`.
 
 Ligne de commande : `python3 upscaler.py ma_video.mp4` (analyse + conseil), `--go` pour traiter, `--cible 2160 --moteur ia` pour forcer.
+
+## Baie-Soleil — la ville des agents IA
+
+Ville 3D de bord de mer avec cinq immeubles, un agent par immeuble. Ouvre `ville-agents/index.html` dans un navigateur (marche sans internet, rien à installer).
+
+Les noms et les rôles sont dans la liste `AGENTS`, tout en haut de `ville-agents/ville.js`. Pour l'instant les agents sont des personnages : ils ne sont pas encore reliés à une IA.
