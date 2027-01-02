@@ -1,11 +1,16 @@
-// Baie-Soleil : une île, cinq immeubles, cinq agents.
+// Baie-Soleil : une île, cinq cabanes hawaïennes, cinq agents.
 // Pour donner un rôle à un agent, remplis simplement son champ `role`.
 const AGENTS = [
-  { nom: 'Solal',   immeuble: 'Casa Mimosa',     role: '', couleur: '#ffc933', x: -22,  z: 9.5,   style: 'mimosa', accessoire: 'paille' },
-  { nom: 'Coralie', immeuble: 'Villa Corail',    role: '', couleur: '#ff9aa2', x: -9.8, z: 9.8,   style: 'corail', accessoire: 'fleur' },
-  { nom: 'Océane',  immeuble: 'Tour Lagon',      role: '', couleur: '#62b6f0', x: -11,  z: -11,   style: 'lagon',  accessoire: 'bouee' },
-  { nom: 'Marina',  immeuble: 'Résidence du Port', role: '', couleur: '#ff8552', x: 9.8,  z: -9.8, style: 'port',   accessoire: 'capitaine' },
-  { nom: 'Zéphyr',  immeuble: 'Hôtel des Alizés', role: '', couleur: '#3fd0b6', x: 9.5,  z: -22.5, style: 'alizes', accessoire: 'casque' },
+  { nom: 'Solal', cabane: 'Cabane Mimosa', role: '', couleur: '#ffc933', x: -22, z: 9.5, style: 'mimosa',
+    perso: { peau: '#c98a5c', cheveux: '#2a1c17', coupe: 'court', tenue: 'chemise', coiffe: 'paille', lei: ['#ffffff', '#ff6f61'] } },
+  { nom: 'Coralie', cabane: 'Cabane Corail', role: '', couleur: '#ff7f96', x: -9.8, z: 9.8, style: 'corail',
+    perso: { peau: '#d69d6e', cheveux: '#3a241b', coupe: 'long', tenue: 'pareo', coiffe: 'fleur', lei: ['#ffffff', '#ffd84a'] } },
+  { nom: 'Océane', cabane: 'Cabane Lagon', role: '', couleur: '#3f9fe8', x: -11, z: -11, style: 'lagon',
+    perso: { peau: '#bd7c50', cheveux: '#241713', coupe: 'long', tenue: 'pareo', coiffe: 'couronne', lei: ['#ffffff', '#ff8fb0'] } },
+  { nom: 'Marina', cabane: 'Cabane du Port', role: '', couleur: '#ff7a3d', x: 9.8, z: -9.8, style: 'port',
+    perso: { peau: '#d0935f', cheveux: '#33201a', coupe: 'chignon', tenue: 'pareo', coiffe: 'tiare', lei: ['#ffd84a', '#ffffff'] } },
+  { nom: 'Zéphyr', cabane: 'Cabane des Alizés', role: '', couleur: '#25bfa3', x: 9.5, z: -22.5, style: 'alizes',
+    perso: { peau: '#ab6c40', cheveux: '#1f1512', coupe: 'court', barbe: true, tenue: 'chemise', coiffe: 'feuilles', lei: ['#4a2a18', '#7a4a22'] } },
 ];
 
 {
@@ -43,12 +48,15 @@ const GEO = {
   cyl: new THREE.CylinderGeometry(1, 1, 1, 24).translate(0, .5, 0),
   cone: new THREE.ConeGeometry(1, 1, 10).translate(0, .5, 0),
   sph: new THREE.SphereGeometry(1, 20, 14),
+  pyr: new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).toNonIndexed().rotateY(PI / 4).translate(0, .5, 0),
+  rond: new THREE.ConeGeometry(1, 1, 36).translate(0, .5, 0),
+  prisme: new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-.5, 0), new THREE.Vector2(.5, 0), new THREE.Vector2(0, 1)]), { depth: 1, bevelEnabled: false }).translate(0, 0, -.5),
 };
 class Lot {
-  constructor() { this.l = { box: [], cyl: [], cone: [], sph: [] }; }
+  constructor() { this.l = {}; for (const t in GEO) this.l[t] = []; this.ox = this.oz = 0; }
   // y = base de la pièce (centre pour les sphères)
   add(t, c, x, y, z, sx, sy, sz, ry = 0, rx = 0, rz = 0) {
-    const m = new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(sx, sy, sz));
+    const m = new THREE.Matrix4().compose(V(x + this.ox, y, z + this.oz), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(sx, sy, sz));
     this.l[t].push([m, new THREE.Color(c)]);
   }
   box(c, x, y, z, w, h, d, ry, rx, rz) { this.add('box', c, x, y, z, w, h, d, ry, rx, rz); }
@@ -159,20 +167,9 @@ function palmier(x, z, h = 4.5) {
   }
   for (let i = 0; i < 3; i++) ville.sph('#7a4a22', px + cos(i * 2.1) * .28, h - .12, pz + sin(i * 2.1) * .28, .19);
 }
-for (const [x, z, s] of [[-20, -6, 1], [-23, -9, 1.1], [-19, -11, .9], [-24, -14, 1], [-20, -17, 1.1], [-23, -21, .95], [-16.5, -20, 1], [-12, -19, 1.1], [-8, -22, .95], [-12.5, -24, 1], [-17, -25, .95], [-6, -17, .9], [-18, -5, .8], [-7, -25.5, 1], [5.2, -15.5, .8], [13, -16, .8], [-16, 6, .8], [-15.6, 13, .8], [-26.5, 6, .8]]) arbre(x, z, s);
-for (const [x, z, s] of [[-6.5, -5.6, 1], [-5, -12, .9], [-14, -5, .9], [5, -5.8, .8], [14, -5, 1], [4.8, -18, .9], [-5.2, 5.9, .8], [-5, 13.4, .9], [-17, 9.5, .9], [-26.5, 13, .9], [6, 6, .9], [13.5, 5, .9], [4.8, 10, .8]]) buisson(x, z, s);
-for (const [x, z, h] of [[6.5, 13.6, 4.6], [13.6, 12.6, 5], [13.8, -14, 4.6], [13.6, -26, 4.8], [18, -23, 5], [18.6, -14, 4.4], [18, 6, 5.2], [18.4, 13, 4.5], [-28.6, 16, 5], [-19, 17.6, 4.8], [-9, 18, 5.3], [1.5, 17.8, 4.7], [-29.6, -4, 4.8], [-29.6, -17, 4.6], [-3.6, 7.4, 3.9]]) palmier(x, z, h);
-
-/* ---------- Café du bord de mer ---------- */
-{
-  const x = 10, z = 8.6;
-  ville.box('#ffffff', x, 0, z, 5.6, .3, 4.4); ville.box('#fdf6ea', x, .3, z, 5, 2.1, 3.8);
-  for (let i = 0; i < 4; i++) ville.box('#7cc4e4', x - 1.8 + i * 1.2, .7, z + 1.92, 1, 1.2, .08);
-  for (let i = 0; i < 3; i++) ville.box('#7cc4e4', x + 2.52, .7, z - 1.2 + i * 1.2, .08, 1.2, 1);
-  ville.box('#ffffff', x, 2.4, z, 5.6, .45, 4.4); ville.box('#dfe5ea', x, 2.7, z, 5, .18, 3.8);
-  for (let i = 0; i < 10; i++) ville.box(i % 2 ? '#ffffff' : '#ef4b4b', x - 2.52 + i * .56, 2.15, z + 2.55, .56, .1, 1.3, 0, .4);
-  for (const i of [-1.3, 0, 1.3]) { ville.box('#ffffff', x + i, 2.88, z, .9, .3, .9); ville.cyl('#a9b4bd', x + i, 3.18, z, .34, .04); }
-}
+for (const [x, z, s] of [[-20, -6, 1], [-23, -9, 1.1], [-19, -11, .9], [-24, -14, 1], [-20, -17, 1.1], [-23, -21, .95], [-16.5, -20, 1], [-12, -19, 1.1], [-8, -22, .95], [-12.5, -24, 1], [-17, -25, .95], [-6, -17, .9], [-18, -5, .8], [-7, -25.5, 1], [5.2, -15.5, .8], [13, -16, .8], [-16, 6, .8], [-15.6, 13, .8], [-27.5, 4.6, .8]]) arbre(x, z, s);
+for (const [x, z, s] of [[-6.5, -5.6, 1], [-5, -12, .9], [-14, -5, .9], [5, -5.8, .8], [14, -5, 1], [4.8, -18, .9], [-5.2, 5.9, .8], [-5, 13.4, .9], [-17, 9.5, .9], [-27.3, 14, .8], [6, 6, .9], [13.5, 5, .9], [4.8, 10, .8]]) buisson(x, z, s);
+for (const [x, z, h] of [[6.5, 13.6, 4.6], [13.6, 12.6, 5], [15.6, -14.8, 4.6], [15, -27.4, 4.8], [18, -23, 5], [19.4, -9.6, 4.4], [18, 6, 5.2], [18.4, 13, 4.5], [-28.6, 16, 5], [-19, 17.6, 4.8], [-9, 18, 5.3], [1.5, 17.8, 4.7], [-29.6, -4, 4.8], [-29.6, -17, 4.6], [-3.6, 7.4, 3.9]]) palmier(x, z, h);
 
 /* ---------- Plage ---------- */
 function parasol(x, z, c, h = 2.5) {
@@ -228,121 +225,155 @@ const quai = [[27, -3.3, '#ff8552'], [30.5, -8.8, '#3fd0b6'], [31.8, -3.3, '#ffc
 const voiliers = [bateau('#ff6f61', 1), bateau('#ffc933', 1)];
 for (let i = 0; i < 9; i++) ville.sph(i % 2 ? '#ffffff' : '#ef4b4b', -24 + i * 4.2, -.6, 33.5 + sin(i) * .6, .33);
 
-/* ---------- Immeubles ---------- */
-const H = 3.5, GL = '#5ea6cf', GD = '#4c93bf', W = '#ffffff';
-// pose une pièce sur la façade k (0 = face plage, 1 = face port…)
-const face = (b, k, half, c, u, y, w, h, d = .1) => { const a = k * PI / 2, v = half + d / 2; b.box(c, u * cos(a) + v * sin(a), y, -u * sin(a) + v * cos(a), w, h, d, a); };
-const tour = f => { for (let k = 0; k < 4; k++) f(k); };
-function toit(b, y, half, sol = '#dde3ea') {
-  b.box(sol, 0, y, 0, half * 2, .25, half * 2);
-  tour(k => face(b, k, half - .25, W, 0, y - .2, half * 2 + .5, 1, .5));
+/* ---------- Cabanes hawaïennes ---------- */
+const PAILLE = ['#d9ac5c', '#e6bf72', '#cf9f50'], BOIS = '#a86b3c', BOIS2 = '#bd7f4b', BAMBOU = ['#e8c98a', '#dcb872'];
+// rangée de brins qui pendent au bord d'un toit
+function frange(b, x0, y, z0, x1, z1) {
+  const n = Math.round(hypot(x1 - x0, z1 - z0) / .2), a = -Math.atan2(z1 - z0, x1 - x0);
+  for (let i = 0; i < n; i++) { const k = (i + .5) / n, l = rnd(.3, .6); b.box(PAILLE[i % 3], x0 + (x1 - x0) * k, y - l, z0 + (z1 - z0) * k, .17, l + .1, .09, a); }
 }
+// toit de chaume à quatre pans, en couches
+function chaume4(b, y, w, h, couches = 4) {
+  const q = w / 2 - .06;
+  frange(b, -q, y + .1, q, q, q); frange(b, q, y + .1, q, q, -q); frange(b, q, y + .1, -q, -q, -q); frange(b, -q, y + .1, -q, -q, q);
+  for (let i = 0; i < couches; i++) { const k = i / couches; b.add('pyr', PAILLE[i % 3], 0, y + h * k, 0, w * (1 - k) + .25 * k, h * (1 - k) * 1.02, w * (1 - k) + .25 * k); }
+}
+// toit rond
+function chaumeRond(b, y, r, h, couches = 4) {
+  for (let i = 0; i < 44; i++) { const a = i * PI / 22, l = rnd(.3, .6); b.box(PAILLE[i % 3], cos(a) * (r - .1), y + .1 - l, -sin(a) * (r - .1), .1, l + .1, .36, a); }
+  for (let i = 0; i < couches; i++) { const k = i / couches, q = r * (1 - k) + .15 * k; b.add('rond', PAILLE[i % 3], 0, y + h * k, 0, q, h * (1 - k) * 1.02, q); }
+}
+// toit à deux pans ; ry = PI/2 tourne le faîtage
+function chaume2(b, y, w, h, d, ry = 0, couches = 5) {
+  const L = hypot(w / 2, h), a = Math.atan2(h, w / 2), c = cos(ry), s = sin(ry);
+  b.add('prisme', '#c9984a', 0, y, 0, w - .2, h - .1, d - .7, ry);
+  for (const e of [-1, 1]) {
+    for (let i = 0; i < couches; i++) { const k = (i + .5) / couches, u = e * w / 2 * (1 - k); b.box(PAILLE[i % 3], u * c, y + h * k, -u * s, L / couches + .22, .16, d, ry, 0, -e * (a - .07)); }
+    const u = e * (w / 2 - .02), v = d / 2;
+    frange(b, u * c + v * s, y + .1, -u * s + v * c, u * c - v * s, -u * s - v * c);
+  }
+  b.cyl(BOIS, -s * d / 2 - s * .15, y + h + .08, -c * d / 2 - c * .15, .13, d + .3, PI / 2, ry);
+}
+const face = (b, k, half, c, u, y, w, h, d = .1) => { const a = k * PI / 2, v = half + d / 2; b.box(c, u * cos(a) + v * sin(a), y, -u * sin(a) + v * cos(a), w, h, d, a); };
+function murs(b, half, y, h) { // rondins de bambou
+  b.box('#c99d58', 0, y, 0, half * 2, h, half * 2);
+  const n = Math.round(half * 2 / .3);
+  for (let k = 0; k < 4; k++) for (let i = 0; i < n; i++) { const a = k * PI / 2, u = -half + (i + .5) * half * 2 / n; b.cyl(BAMBOU[i % 2], u * cos(a) + half * sin(a), y, -u * sin(a) + half * cos(a), .15, h); }
+}
+function ouvertures(b, half, y, c) {
+  face(b, 0, half + .1, '#5b3a22', 0, y, 1.5, 2.45); face(b, 0, half + .1, c, 0, y + .08, 1.2, 2.25, .16); b.sph('#fff3c4', .4, y + 1.1, half + .3, .08);
+  face(b, 0, half + .08, BOIS, 0, y + 2.45, 1.8, .16, .25);
+  for (const k of [1, 2, 3]) { face(b, k, half + .1, BOIS, 0, y + 1, 1.7, 1.25); face(b, k, half + .1, '#39606b', 0, y + 1.12, 1.4, 1, .14); for (const u of [-1.05, 1.05]) face(b, k, half + .1, c, u, y + 1, .5, 1.25, .16); face(b, k, half + .1, c, 0, y + .84, 2, .14, .4); }
+}
+const fleur = (b, c, x, y, z, r = .16) => { for (let i = 0; i < 5; i++) b.sph(c, x + cos(i * 1.257) * r, y + sin(i * 1.257) * r, z + .02 * i, r * .75); b.sph('#ffd84a', x, y, z + .1, r * .55); };
+const SOL = 1; // hauteur de la terrasse
+// Chaque style renvoie la hauteur du faîte
 const STYLES = {
-  mimosa(b) {
-    const h = 12.5; b.box('#ffcf4d', 0, 0, 0, 6.4, h, 6.4); b.box('#fff3d6', 0, 0, 0, 7, 2.5, 7); b.box(W, 0, 2.5, 0, 7.4, .3, 7.4);
-    tour(k => {
-      for (const u of [-2.3, 2.3]) face(b, k, 3.5, GL, u, .6, 1.1, 1.3);
-      face(b, k, 3.5, '#2f9ec0', 0, 0, 1.5, 2); face(b, k, 3.5, W, 0, 2, 2, .2, .7);
-      for (let r = 0; r < 5; r++) for (const u of [-2, 0, 2]) { const y = 3.5 + r * 1.75; face(b, k, 3.2, W, u, y, .95, 1.2); face(b, k, 3.2, GD, u, y + .13, .68, .94, .14); face(b, k, 3.2, '#f08a4b', u, y - .15, 1.15, .18, .32); }
-    }); toit(b, h, 3.2); return h;
+  mimosa(b, c) { murs(b, 2.1, SOL, 2.9); ouvertures(b, 2.1, SOL, c); chaume4(b, SOL + 2.8, 6, 3.3); b.sph(c, 0, 7.15, 0, .22); return 7.2; },
+  corail(b, c) {
+    b.cyl('#c99d58', 0, SOL, 0, 2.2, 2.8); for (let i = 0; i < 46; i++) { const a = i * 2 * PI / 46; b.cyl(BAMBOU[i % 2], cos(a) * 2.2, SOL, sin(a) * 2.2, .15, 2.8); }
+    ouvertures(b, 2.25, SOL, c); chaumeRond(b, SOL + 2.7, 3.2, 3); b.sph(c, 0, 6.75, 0, .22); return 6.8;
   },
-  corail(b) {
-    const h = 9.2; b.box('#ffb0b2', 0, 0, 0, 6.4, h, 6.4); b.box(W, 0, 0, 0, 7, .3, 7); b.box(W, 0, 2, 0, 7.4, .4, 7.4);
-    tour(k => {
-      for (let i = 0; i < 5; i++) face(b, k, 3.2, GL, -2.4 + i * 1.2, .3, 1, 1.7);
-      for (let r = 0; r < 4; r++) {
-        const y = 2.9 + r * 1.55;
-        if (k % 2) for (const u of [-.2, 1, 2.2]) { face(b, k, 3.2, W, u, y, .9, .95); face(b, k, 3.2, GD, u, y + .1, .7, .75, .14); }
-        const s = k % 2 ? -2.1 : .3, w = k % 2 ? 2.3 : 5.9; // fenêtres d'angle
-        face(b, k, 3.2, GD, s, y, w, .95, .12); face(b, k, 3.2, W, s, y - .14, w + .1, .15, .3);
-      }
-    }); toit(b, h, 3.2); return h;
+  lagon(b, c) { // grande cabane en A
+    chaume2(b, SOL, 5.8, 6.6, 5, 0, 8);
+    b.box('#5b3a22', 0, SOL, 2.16, 1.8, 2.7, .12); b.box(c, 0, SOL + .1, 2.2, 1.45, 2.45, .16);
+    b.cyl(BOIS, 0, SOL + 3.75, 2.1, .52, .16, PI / 2); b.cyl('#bfeaf5', 0, SOL + 3.75, 2.2, .38, .12, PI / 2);
+    for (const e of [-1, 1]) b.box(BOIS2, e * 1.45, SOL, 2.5, .2, 7.35, .2, 0, 0, e * Math.atan2(2.9, 6.6));
+    return 8.2;
   },
-  lagon(b) {
-    const h = 17; b.box(GL, 0, 0, 0, 7, h, 7);
-    tour(k => {
-      for (let i = 0; i <= 7; i++) face(b, k, 3.5, '#e8f6fd', -3.5 + i, 0, .13, h, .12);
-      for (const y of [2.4, 5.2]) face(b, k, 3.5, '#2f7fae', 0, y, 7.1, .22, .16);
-      for (let y = 8; y < h; y += 1.3) face(b, k, 3.5, '#e8f6fd', 0, y, 7.1, .12);
-      for (let i = 0; i < 7; i++) for (let r = 0; r < 7; r++) if (rnd() < .3) face(b, k, 3.5, '#a8dcf2', -3 + i, 8.12 + r * 1.3, .87, 1.18, .05);
-      face(b, k, 3.5, W, 0, 1.9, 3, .2, 1.1);
-    }); toit(b, h, 3.5); return h;
+  port(b, c) {
+    murs(b, 2.1, SOL, 2.7); ouvertures(b, 2.1, SOL, c); chaume2(b, SOL + 2.55, 6, 2.7, 5.8, PI / 2);
+    for (const [u, k] of [['#ffffff', 0], [c, .75]]) b.add('sph', u, 2.55, SOL + 1.35, -1.75 - k * .2, .1, 1.4, .36, 0, 0, .12);
+    return 6.5;
   },
-  port(b) {
-    const h = 11; b.box('#ff8a5a', 0, 0, 0, 6.6, h, 6.6); b.box('#fff3e6', 0, 0, 0, 6.8, 2.6, 6.8);
-    tour(k => {
-      for (let i = 0; i < 4; i++) face(b, k, 3.4, GL, -2.4 + i * 1.6, .25, 1.35, 2);
-      for (let r = 0; r < 4; r++) {
-        const y = 3.1 + r * 1.95;
-        face(b, k, 3.3, GD, 0, y, 5, 1.35); for (const u of [-.85, .85]) face(b, k, 3.3, '#fff3e6', u, y, .16, 1.35, .14);
-        face(b, k, 3.3, W, 0, y - .2, 5.4, .18, 1); // balcon
-        for (let i = 0; i < 10; i++) face(b, k, 4.15, W, -2.6 + i * .578, y, .07, .5, .07);
-        face(b, k, 4.13, W, 0, y + .5, 5.35, .09, .12);
-      }
-    }); toit(b, h, 3.3); return h;
-  },
-  alizes(b) {
-    const h = 15; b.box('#eafaf5', 0, 0, 0, 7.2, 6.2, 7.2); b.box('#2fbfa7', 0, 6.2, 0, 7.5, .35, 7.5);
-    b.box('#eafaf5', 0, 6.2, 0, 6.2, h - 6.2, 6.2); b.box('#2fbfa7', 0, 11, 0, 6.5, .3, 6.5);
-    tour(k => {
-      for (let i = 0; i < 5; i++) face(b, k, 3.6, GL, -2.6 + i * 1.3, .3, .95, 1.7);
-      face(b, k, 3.6, '#3fd0b6', 0, 2.2, 7.4, .3, .6);
-      for (const u of [-2.3, 0, 2.3]) for (const [y, r] of [[3, 3.6], [4.6, 3.6]]) { face(b, k, r, '#2fbfa7', u, y - .1, 1.7, .14, .4); face(b, k, r, GD, u, y, 1.5, 1.05); }
-      for (const u of [-2, 0, 2]) for (let r = 0; r < 4; r++) { const y = [7, 8.9, 11.7, 13.2][r]; face(b, k, 3.1, GD, u, y, 1.2, 1.15); face(b, k, 3.1, '#2fbfa7', u, y - .14, 1.4, .14, .35); }
-      for (const u of [-1, 1]) face(b, k, 3.1, '#3fd0b6', u, 6.5, .3, h - 6.5, .35);
-    }); toit(b, h, 3.1); return h;
+  alizes(b, c) { // deux étages de chaume
+    murs(b, 2.1, SOL, 2.7); ouvertures(b, 2.1, SOL, c); chaume4(b, SOL + 2.55, 6, 2, 3);
+    b.box('#c99d58', 0, 4.4, 0, 2, 1.7, 2); for (let k = 0; k < 4; k++) face(b, k, 1, c, 0, 5, 1.3, .6);
+    chaume4(b, 5.95, 3.6, 2.1, 3); b.sph(c, 0, 8.1, 0, .2); return 8.1;
   },
 };
-
-/* ---------- Les agents : petits robots de plage ---------- */
-const BOULE = new THREE.SphereGeometry(1, 36, 26);
-const lam = c => new THREE.MeshLambertMaterial({ color: c });
-function robot(ag) {
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const put = (geo, c, x, y, z, sx = 1, sy = sx, sz = sx, p = body) => { const m = new THREE.Mesh(geo, lam(c)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; p.add(m); return m; };
-  const S = BOULE;
-  for (const s of [-1, 1]) put(S, '#31505e', s * .32, .16, .08, .28, .17, .36);
-  put(new THREE.CapsuleGeometry(.58, .45, 6, 20), ag.couleur, 0, .95, 0);
-  put(S, '#ffffff', 0, 1.05, .46, .24, .24, .16);
-  const head = new THREE.Group(); head.position.y = 2.15; body.add(head);
-  put(S, '#ffffff', 0, 0, 0, .86, .7, .74, head);
-  put(S, '#173743', 0, 0, .22, .67, .47, .58, head);
-  const eyes = [-1, 1].map(s => { const m = new THREE.Mesh(S, new THREE.MeshBasicMaterial({ color: '#8ffcff' })); m.position.set(s * .25, .03, .76); m.scale.set(.1, .15, .05); head.add(m); return m; });
-  const arms = [-1, 1].map(s => {
-    const a = new THREE.Group(); a.position.set(s * .6, 1.3, 0); body.add(a);
-    put(new THREE.CapsuleGeometry(.14, .5, 4, 10), '#ffffff', 0, -.35, 0, 1, 1, 1, a); put(S, ag.couleur, 0, -.72, 0, .19, .19, .19, a); return a;
-  });
-  if (ag.accessoire !== 'paille' && ag.accessoire !== 'capitaine') { put(GEO.cyl, '#31505e', 0, .65, 0, .04, .4, .04, head); put(S, ag.couleur, 0, 1.1, 0, .13, .13, .13, head); }
-  if (ag.accessoire === 'paille') { put(GEO.cyl, '#f0cf85', 0, .42, 0, 1.2, .07, 1.2, head); put(S, '#f0cf85', 0, .48, 0, .62, .48, .62, head); put(GEO.cyl, '#ef4b4b', 0, .48, 0, .64, .14, .64, head); }
-  if (ag.accessoire === 'capitaine') { put(GEO.cyl, '#1e4d73', 0, .45, 0, .6, .22, .6, head); put(GEO.cyl, '#ffffff', 0, .66, 0, .76, .24, .76, head); put(S, '#1e4d73', 0, .46, .5, .5, .06, .34, head); put(S, '#ffc933', 0, .62, .6, .1, .1, .06, head); }
-  if (ag.accessoire === 'fleur') { for (let i = 0; i < 5; i++) put(S, '#ff5d8f', .58 + cos(i * 1.257) * .2, .48 + sin(i * 1.257) * .2, .42, .16, .16, .09, head); put(S, '#ffd23f', .58, .48, .5, .11, .11, .09, head); }
-  if (ag.accessoire === 'casque') { const t = put(new THREE.TorusGeometry(.84, .08, 8, 24, PI), '#31505e', 0, 0, 0, 1, .92, 1, head); t.position.y = .02; for (const s of [-1, 1]) put(S, ag.couleur, s * .86, 0, 0, .17, .3, .3, head); }
-  if (ag.accessoire === 'bouee') for (let i = 0; i < 8; i++) { const t = put(new THREE.TorusGeometry(.72, .2, 10, 6, PI / 4), i % 2 ? '#ffffff' : '#ff6f61', 0, .75, 0); t.rotation.set(PI / 2, 0, i * PI / 4); }
-  g.scale.setScalar(1.3);
-  scene.add(g);
-  return { g, body, head, eyes, arms };
+function terrasse(b, c) {
+  for (const i of [-3.5, 0, 3.5]) for (const j of [-3.5, 0, 3.5]) b.cyl('#7d4d29', i, -.1, j, .2, 1);
+  for (let i = 0; i < 16; i++) b.box(i % 2 ? BOIS2 : '#c98a54', -3.75 + i * .5, SOL - .18, 0, .47, .18, 8);
+  for (let i = 0; i < 3; i++) b.box(i % 2 ? BOIS2 : '#c98a54', -1.1, .1 + i * .28, 5 - i * .33, 1.9, .14, .42);
+  for (const [x, z] of [[-3.8, 3.8], [3.8, -3.8]]) { // torches
+    b.cyl('#8a5730', x, SOL, z, .09, 2.3); b.cyl('#5b3a22', x, SOL + 2.2, z, .2, .35); b.add('sph', '#ff9a2e', x, SOL + 2.78, z, .17, .33, .17); b.add('sph', '#ffe27a', x, SOL + 2.7, z + .05, .1, .2, .14);
+  }
+  // rambarde de bambou et guirlande de fleurs
+  for (const [x0, z0, x1, z1] of [[-3.8, 3.8, -2.4, 3.8], [.4, 3.8, 1.6, 3.8], [3.8, -3.8, 3.8, 1.6]]) {
+    const l = hypot(x1 - x0, z1 - z0), v = z0 !== z1, n = Math.round(l / .7);
+    b.box('#dcb872', (x0 + x1) / 2, SOL + .85, (z0 + z1) / 2, v ? .13 : l, .12, v ? l : .13);
+    for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n; b.cyl('#e8c98a', x, SOL, z, .07, .9); b.sph(i % 2 ? '#ffffff' : c, x, SOL + .95, z, .15); }
+  }
+  // table basse et ordinateur
+  for (const e of [-.85, .85]) b.box('#8a5730', 2.85 + e * .7, SOL, 2.85 - e * .7, .14, .75, .6, PI / 4);
+  b.box('#d99f63', 2.85, SOL + .75, 2.85, 2.1, .1, .85, PI / 4);
+  b.box('#31505e', 2.9, SOL + .85, 2.9, .8, .48, .06, PI / 4, .25);
+  b.add('sph', '#8a5a33', 2.25, SOL + .98, 3.4, .16, .16, .16); // noix de coco
 }
 
-const fans = [], hits = [];
+// Paillote-bar de la plage
+{
+  const b = ville, x = 10, z = 8.6; b.ox = x; b.oz = z;
+  b.box(BOIS2, 0, 0, 0, 5.2, .25, 4); for (const i of [-2.2, 2.2]) for (const j of [-1.6, 1.6]) b.cyl('#8a5730', i, .2, j, .13, 2.6);
+  b.box('#dcb872', 0, .25, 1.1, 4, 1, .7); b.box(BOIS, 0, 1.25, 1.15, 4.3, .12, .95); b.box('#dcb872', 1.75, .25, 0, .7, 1, 2.2); b.box(BOIS, 1.8, 1.25, 0, .95, .12, 2.6);
+  ['#ff6f61', '#ffc933', '#25bfa3', '#ff7f96'].forEach((c, i) => { b.cyl(c, -1.5 + i * .8, 1.37, 1.2, .12, .32); b.cyl('#8a5730', -1.5 + i * 1, .25, 2, .24, .6); });
+  chaume4(b, 2.7, 5.6, 2.1, 3); b.ox = b.oz = 0;
+}
+
+/* ---------- Les agents : les habitants de l'île ---------- */
+const BOULE = new THREE.SphereGeometry(1, 36, 26), lam = c => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide });
+function habitant(ag) {
+  const p = ag.perso, c = ag.couleur, g = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(); g.add(body); body.add(head); head.position.y = 2.22;
+  const put = (geo, col, x, y, z, sx = 1, sy = sx, sz = sx, q = body) => { const m = new THREE.Mesh(geo, lam(col)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = true; q.add(m); return m; };
+  const S = BOULE, jupe = p.tenue === 'pareo';
+  for (const s of [-1, 1]) { put(S, '#8a5730', s * .2, .07, .08, .17, .07, .28); put(new THREE.CapsuleGeometry(.13, .45, 4, 12), p.peau, s * .2, .42, 0); if (!jupe) put(new THREE.CylinderGeometry(.19, .22, .42, 16), '#fff1d2', s * .2, .72, 0); }
+  // buste
+  put(new THREE.CylinderGeometry(.33, .42, .8, 24), c, 0, 1.2, 0, 1, 1, .82); put(S, c, 0, 1.58, 0, .36, .1, .3);
+  if (jupe) put(new THREE.CylinderGeometry(.4, .58, .75, 24), c, 0, .74, 0, 1, 1, .85);
+  put(new THREE.CylinderGeometry(.14, .15, .25, 14), p.peau, 0, 1.72, 0);
+  // motif hibiscus
+  const motif = (x, y, z, r) => { for (let i = 0; i < 5; i++) put(S, '#ffffff', x + cos(i * 1.257) * r, y + sin(i * 1.257) * r, z, r * .7, r * .7, .025); put(S, '#ffd84a', x, y, z + .02, r * .45, r * .45, .03); };
+  motif(-.17, 1.3, .31, .065); motif(.18, 1.05, .32, .065); if (jupe) { motif(-.2, .68, .42, .08); motif(.24, .55, .44, .075); }
+  // collier (lei)
+  for (let i = 0; i < 16; i++) { const a = i * PI / 8; put(S, p.lei[i % p.lei.length], sin(a) * .31, 1.56 - (cos(a) + 1) * .09, cos(a) * .29 + .03, .085); }
+  // tête
+  put(S, p.peau, 0, 0, 0, .56, .58, .53, head); for (const s of [-1, 1]) put(S, p.peau, s * .55, -.04, 0, .09, .13, .09, head);
+  put(S, p.peau, 0, -.07, .54, .065, .055, .06, head);
+  const eyes = [-1, 1].map(s => { const m = put(S, '#21150f', s * .2, .04, .49, .06, .085, .04, head); put(S, p.cheveux, s * .2, .19, .485, .1, .022, .03, head).rotation.z = -s * .2; put(S, '#e8836b', s * .33, -.13, .41, .085, .055, .03, head); return m; });
+  const sourire = put(new THREE.TorusGeometry(.13, .024, 8, 20, PI), '#7a2e25', 0, -.15, .51, 1, 1, 1, head); sourire.rotation.z = PI; sourire.rotation.x = .2; sourire.castShadow = false;
+  // cheveux : calotte inclinée vers l'arrière
+  put(new THREE.SphereGeometry(1, 32, 20, 0, 2 * PI, 0, PI * .52), p.cheveux, 0, .05, -.04, .61, .62, .59, head).rotation.x = -.5;
+  if (p.coupe === 'long') { put(S, p.cheveux, 0, -.42, -.3, .5, .78, .24, head); for (const s of [-1, 1]) put(S, p.cheveux, s * .46, -.36, -.08, .15, .52, .2, head); }
+  if (p.coupe === 'chignon') put(S, p.cheveux, 0, .66, -.18, .27, .25, .27, head);
+  if (p.barbe) { put(S, p.cheveux, 0, -.37, .2, .36, .22, .3, head); for (const s of [-1, 1]) put(S, p.cheveux, s * .42, -.24, .14, .12, .24, .2, head); }
+  const petales = (x, y, z, r, col) => { for (let i = 0; i < 5; i++) put(S, col, x + cos(i * 1.257) * r, y + sin(i * 1.257) * r, z, r * .72, r * .72, r * .4, head); put(S, '#ffd23f', x, y, z + r * .35, r * .45, r * .45, r * .4, head); };
+  if (p.coiffe === 'fleur') petales(.47, .2, .3, .15, '#ff4f86');
+  if (p.coiffe === 'tiare') petales(.42, .32, .28, .14, '#ffffff');
+  if (p.coiffe === 'couronne') for (let i = 0; i < 18; i++) { const a = i * PI / 9; put(S, ['#ffffff', '#ff8fb0', '#3f9f3a'][i % 3], sin(a) * .6, .36 + cos(a) * .05, cos(a) * .53 - .05, .115, .1, .115, head); }
+  if (p.coiffe === 'feuilles') for (let i = 0; i < 20; i++) { const a = i * PI / 10, f = put(S, i % 2 ? '#3f9f3a' : '#63bb4c', sin(a) * .6, .38 + cos(a) * .05, cos(a) * .53 - .05, .06, .17, .1, head); f.rotation.set(0, a, i % 2 ? .5 : -.5); }
+  if (p.coiffe === 'paille') { put(GEO.cyl, '#f0cf85', 0, .3, -.06, .98, .05, .98, head).rotation.x = -.14; put(S, '#f0cf85', 0, .35, -.09, .52, .42, .52, head); put(GEO.cyl, c, 0, .35, -.09, .54, .12, .54, head).rotation.x = -.14; }
+  const arms = [-1, 1].map(s => {
+    const a = new THREE.Group(); a.position.set(s * .4, 1.52, 0); body.add(a);
+    put(new THREE.CapsuleGeometry(.095, .55, 4, 12), p.peau, 0, -.38, 0, 1, 1, 1, a); put(S, p.peau, 0, -.74, 0, .125, .125, .125, a);
+    if (!jupe) put(new THREE.CylinderGeometry(.13, .18, .36, 16), c, 0, -.14, 0, 1, 1, 1, a); return a;
+  });
+  scene.add(g); return { g, body, head, eyes, arms };
+}
+
+const hits = [];
 AGENTS.forEach((ag, i) => {
   const g = new THREE.Group(), b = new Lot();
-  const h = STYLES[ag.style](b), y = h + .25;
-  // terrasse : bureau, climatiseurs, parasol
-  b.box('#ffffff', .9, y, 2.1, .1, .95, .8, PI / 4); b.box('#ffffff', 2.1, y, .9, .1, .95, .8, PI / 4);
-  b.box('#d99f63', 1.55, y + .95, 1.55, 2.5, .1, .95, PI / 4);
-  b.box('#31505e', 1.6, y + 1.05, 1.6, .9, .55, .07, PI / 4, .25);
-  for (const [fx, fz] of [[-1.9, 1.5], [1.5, -1.9]]) {
-    b.box(W, fx, y, fz, 1.3, .5, 1.3); b.cyl('#9eabb5', fx, y + .5, fz, .52, .03);
-    const f = new Lot(); for (let k = 0; k < 3; k++) f.box('#ffffff', 0, 0, 0, .95, .05, .2, k * PI / 3);
-    const m = f.into(new THREE.Group()); m.position.set(fx, y + .56, fz); g.add(m); fans.push(m);
-  }
+  terrasse(b, ag.couleur);
+  b.ox = b.oz = -1.1; const h = STYLES[ag.style](b, ag.couleur); b.ox = b.oz = 0;
+  if (ag.style !== 'lagon') for (const u of [-2.6, .4]) fleur(b, ag.couleur, u, SOL + 2.35, 1.35);
   b.into(g); g.position.set(ag.x, 0, ag.z); scene.add(g);
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(7.4, h + 4, 7.4), new THREE.MeshBasicMaterial({ visible: false }));
-  hit.position.set(ag.x, h / 2 + 2, ag.z); hit.userData.i = i; scene.add(hit); hits.push(hit);
-  ag.h = h; ag.bureau = V(ag.x + .35, y, ag.z + .35);
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(8, h, 8), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.set(ag.x, h / 2, ag.z); hit.userData.i = i; scene.add(hit); hits.push(hit);
+  ag.h = h; ag.bureau = V(ag.x + 2, SOL, ag.z + 2); ag.faite = V(ag.x - 1.1, h + .5, ag.z - 1.1);
   const t = PI * 1.25 - ([0, -1, -2, 1, 2][i]) * .87; // en arc derrière la table, tournés vers nous
   ag.table = V(sin(t) * 3.1, .36, cos(t) * 3.1); ag.versTable = PI / 4 + Math.atan2(sin(t + PI * .75), cos(t + PI * .75)) * .5;
-  ag.r = robot(ag); ag.k = 0;
+  ag.r = habitant(ag); ag.k = 0;
 });
 
 /* ---------- Voitures : une boucle unique, donc jamais de collision ---------- */
@@ -390,7 +421,7 @@ function lancer(g) {
 
 /* ---------- Caméra ---------- */
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 400);
-const CENTRE = V(-4, 3.5, -4), DIR = V(1, .8165, 1).normalize().multiplyScalar(150);
+const CENTRE = V(-4, 1, -4), DIR = V(1, .8165, 1).normalize().multiplyScalar(150);
 const ctl = new THREE.OrbitControls(cam, renderer.domElement);
 ctl.target.copy(CENTRE); cam.position.copy(CENTRE).add(DIR);
 Object.assign(ctl, { enableDamping: true, dampingFactor: .08, minPolarAngle: .35, maxPolarAngle: 1.25, minZoom: .7, maxZoom: 9, rotateSpeed: .6 });
@@ -413,8 +444,8 @@ const tags = AGENTS.map((ag, i) => {
   b.onclick = () => choisir(i); $('tags').append(b); return b;
 });
 function viser(ag) {
-  const p = reunion ? V(0, 1, 0) : V(ag.x, ag.h * .62, ag.z);
-  const z = reunion ? hauteur / 18 : min(hauteur / 27, 3);
+  const p = reunion ? V(0, 1, 0) : V(ag.x, 3.2, ag.z);
+  const z = reunion ? hauteur / 18 : hauteur / 19;
   if (innerWidth <= 640) p.y -= hauteur / z * .1; // laisse la place à la fiche
   but = { p, z };
 }
@@ -424,7 +455,7 @@ function choisir(i) {
   tags.forEach((t, k) => t.setAttribute('aria-pressed', k === i));
   $('card').hidden = $('home').hidden = i < 0;
   if (i < 0) return vueVille();
-  $('name').textContent = ag.nom; $('place').textContent = ag.immeuble; $('role').textContent = ag.role || 'Rôle à définir';
+  $('name').textContent = ag.nom; $('place').textContent = ag.cabane; $('role').textContent = ag.role || 'Rôle à définir';
   $('card').style.setProperty('--c', ag.couleur);
   viser(ag);
 }
@@ -432,7 +463,7 @@ $('close').onclick = $('home').onclick = () => choisir(-1);
 addEventListener('keydown', e => e.key === 'Escape' && choisi >= 0 && choisir(-1));
 $('meet').onclick = () => {
   reunion = !reunion; $('meet').setAttribute('aria-pressed', reunion);
-  $('meet').textContent = reunion ? 'Retour aux immeubles' : 'Réunir l’équipe';
+  $('meet').textContent = reunion ? 'Retour aux cabanes' : 'Réunir l’équipe';
   if (choisi >= 0) choisir(-1);
   but = reunion ? { p: V(0, 2.5, 0), z: hauteur / 18 } : { p: CENTRE.clone(), z: 1 };
   $('home').hidden = true;
@@ -449,7 +480,6 @@ const horloge = new THREE.Clock(); let T = 0;
 function image() {
   const dt = min(horloge.getDelta(), .05); if (!calm) T += dt;
   seaU.t.value = T;
-  fans.forEach((f, i) => f.rotation.y = T * 3 + i);
   autos.forEach((a, i) => { const u = (T * .016 + i / autos.length + .03) % 1; boucle.getPointAt(u, a.position); boucle.getTangentAt(u, tmp); a.rotation.y = Math.atan2(tmp.x, tmp.z); });
   voiliers.forEach((v, i) => { const a = T * .025 + 1.15 + i * 2.1; v.position.set(-5 + cos(a) * 45, -.55, -2 + sin(a) * 46); v.rotation.set(sin(T + i) * .05, -a - PI / 2 + PI, 0); });
   quai.forEach((b, i) => { b.position.y = -.6 + sin(T * 1.3 + i) * .07; b.rotation.x = sin(T + i) * .04; });
@@ -459,12 +489,12 @@ function image() {
     const r = ag.r, v = reunion ? 1 : 0;
     ag.k = calm ? v : ag.k + max(-dt * .55, min(dt * .55, v - ag.k));
     const k = max(0, min(1, ag.k * 1.4 - i * .1)), e = k * k * (3 - 2 * k), vol = k > 0 && k < 1;
-    arc(ag.bureau, ag.table, e, 4, r.g.position);
+    ag.e = e; arc(ag.bureau, ag.table, e, 4, r.g.position);
     r.g.rotation.y = PI / 4 + (Math.atan2(sin(ag.versTable - PI / 4), cos(ag.versTable - PI / 4))) * e + (vol ? sin(k * PI) * .6 : 0);
-    r.g.scale.setScalar(1.3 - .27 * e);
+    r.g.scale.setScalar(1.15 + .2 * e);
     r.body.position.y = vol ? 0 : abs(sin(T * 2 + i)) * .07;
-    r.head.rotation.set(vol ? -.15 : .1 + sin(T * 1.1 + i) * .06, sin(T * .7 + i * 2) * .25, 0);
-    const cligne = (T + i * .9) % 3.7 < .13; r.eyes.forEach(o => o.scale.y = cligne ? .02 : .15);
+    r.head.rotation.set(vol ? -.15 : -.1 + sin(T * 1.1 + i) * .06, sin(T * .7 + i * 2) * .25, 0);
+    const cligne = !calm && (T + i * .9) % 3.7 < .13; r.eyes.forEach(o => o.scale.y = cligne ? .012 : .085);
     const salut = choisi === i;
     r.arms.forEach((a, s) => {
       if (vol) a.rotation.set(0, 0, (s ? 1 : -1) * 2.2);
@@ -495,7 +525,8 @@ function image() {
 
   document.body.classList.toggle('pres', cam.zoom > 1.3);
   tags.forEach((t, i) => {
-    tmp.copy(AGENTS[i].r.g.position); tmp.y += 4.5; tmp.project(cam);
+    const ag = AGENTS[i], e = reunion || ag.k > 0 ? ag.e : 0;
+    tmp.copy(ag.r.g.position); tmp.y += 4.3; tmp.lerpVectors(ag.faite, tmp, e).project(cam);
     t.style.transform = `translate(${((tmp.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - tmp.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
   });
   renderer.render(scene, cam);

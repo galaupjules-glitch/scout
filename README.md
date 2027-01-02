@@ -92,6 +92,6 @@ Ligne de commande : `python3 upscaler.py ma_video.mp4` (analyse + conseil), `--g
 
 ## Baie-Soleil — la ville des agents IA
 
-Ville 3D de bord de mer avec cinq immeubles, un agent par immeuble. Ouvre `ville-agents/index.html` dans un navigateur (marche sans internet, rien à installer).
+Village 3D de bord de mer avec cinq cabanes hawaïennes, un agent (un habitant de l'île) par cabane. Ouvre `ville-agents/index.html` dans un navigateur (marche sans internet, rien à installer).
 
 Les noms et les rôles sont dans la liste `AGENTS`, tout en haut de `ville-agents/ville.js`. Pour l'instant les agents sont des personnages : ils ne sont pas encore reliés à une IA.
