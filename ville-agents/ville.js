@@ -5,14 +5,14 @@ const AGENTS = [
     perso: { peau: '#c98a5c', cheveux: '#2a1c17', coupe: 'court', tenue: 'chemise', coiffe: 'paille', lei: ['#ffffff', '#ff6f61'] } },
   { nom: 'Coralie', cabane: 'Cabane Corail', role: '', couleur: '#ff7f96', x: -9.8, z: 9.8, style: 'corail',
     perso: { peau: '#d69d6e', cheveux: '#3a241b', coupe: 'long', tenue: 'pareo', coiffe: 'fleur', lei: ['#ffffff', '#ffd84a'] } },
-  { nom: 'Océane', cabane: 'Cabane Lagon', role: 'Variantes de vidéos', couleur: '#3f9fe8', x: -23.3, z: -9.6, style: 'lagon',
+  { nom: 'Océane', cabane: 'Cabane Lagon', role: 'Spoofer', couleur: '#3f9fe8', x: -23.3, z: -9.6, style: 'lagon',
     perso: { peau: '#bd7c50', cheveux: '#241713', coupe: 'long', tenue: 'pareo', coiffe: 'couronne', lei: ['#ffffff', '#ff8fb0'] } },
-  { nom: 'Marina', cabane: 'Cabane du Port', role: 'Mémoire corporelle', couleur: '#ff7a3d', x: 9.8, z: -9.8, style: 'port',
+  { nom: 'Marina', cabane: 'Cabane du Port', role: 'Mémoire corpo', couleur: '#ff7a3d', x: 9.8, z: -9.8, style: 'port',
     perso: { peau: '#d0935f', cheveux: '#33201a', coupe: 'chignon', tenue: 'pareo', coiffe: 'tiare', lei: ['#ffd84a', '#ffffff'] } },
-  { nom: 'Zéphyr', cabane: 'Cabane des Alizés', role: 'Interface et amélioration des vidéos', couleur: '#25bfa3', x: 9.5, z: -22.5, style: 'alizes',
+  { nom: 'Zéphyr', cabane: 'Cabane des Alizés', role: 'Améliore', couleur: '#25bfa3', x: 9.5, z: -22.5, style: 'alizes',
     perso: { peau: '#ab6c40', cheveux: '#1f1512', coupe: 'court', barbe: true, tenue: 'chemise', coiffe: 'feuilles', lei: ['#4a2a18', '#7a4a22'] } },
   // le chef : une cabane plus grande (taille), à qui l'on donne les ordres
-  { nom: 'Hélios', cabane: 'Grande Cabane du Soleil', role: 'Chef d’équipe', couleur: '#a98bf0', x: -12.6, z: -12.6, style: 'soleil', taille: 1.5,
+  { nom: 'Hélios', cabane: 'Grande Cabane du Soleil', role: 'Chef', couleur: '#a98bf0', x: -12.6, z: -12.6, style: 'soleil', taille: 1.5,
     perso: { peau: '#b5733f', cheveux: '#f4efe6', coupe: 'court', barbe: true, tenue: 'chemise', coiffe: 'soleil', lei: ['#ffd23f', '#ffffff'] } },
 ];
 
@@ -451,8 +451,9 @@ addEventListener('resize', cadre); cadre();
 /* ---------- Interface ---------- */
 let choisi = -1, reunion = false;
 const tags = AGENTS.map((ag, i) => {
-  const b = document.createElement('button'), dot = document.createElement('i');
-  b.id = 'agent-' + (i + 1); b.style.setProperty('--c', ag.couleur); b.append(dot, ag.nom); b.setAttribute('aria-pressed', false);
+  const b = document.createElement('button'), dot = document.createElement('i'), t = document.createElement('span'), f = document.createElement('small');
+  f.textContent = ag.role || 'À définir'; t.append(ag.nom, f); // la fonction sous le prénom
+  b.id = 'agent-' + (i + 1); b.style.setProperty('--c', ag.couleur); b.append(dot, t); b.setAttribute('aria-pressed', false);
   b.onclick = () => choisir(i); $('tags').append(b); return b;
 });
 function viser(ag) {
@@ -483,6 +484,9 @@ $('meet').onclick = () => {
   but = reunion ? { p: V(0, 2.5, 0), z: hauteur / 18 } : { p: CENTRE.clone(), z: 1 };
   $('home').hidden = true;
 };
+// une étiquette proche du bord reste entière à l'écran
+const bord = (t, x) => { const m = (t.l ||= t.offsetWidth) / 2 + 4; return x > -m && x < innerWidth + m ? max(m, min(innerWidth - m, x)) : x; };
+document.fonts?.ready.then(() => tags.forEach(t => t.l = 0)); addEventListener('resize', () => tags.forEach(t => t.l = 0));
 const ray = new THREE.Raycaster(); let bas = null;
 const pointe = e => { ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); return ray.intersectObjects(hits)[0]; };
 const toile = renderer.domElement;
@@ -543,7 +547,7 @@ function image() {
   tags.forEach((t, i) => {
     const ag = AGENTS[i], e = reunion || ag.k > 0 ? ag.e : 0;
     tmp.copy(ag.r.g.position); tmp.y += 4.3; tmp.lerpVectors(ag.faite, tmp, e).project(cam);
-    t.style.transform = `translate(${((tmp.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - tmp.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
+    t.style.transform = `translate(${bord(t, (tmp.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - tmp.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`;
   });
   renderer.render(scene, cam);
   requestAnimationFrame(image);

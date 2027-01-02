@@ -21,6 +21,7 @@ button{font:inherit;font-weight:600;color:var(--ink);border:0;border-radius:99px
 button:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
 #tags button{position:fixed;left:0;top:0;padding:0 14px 0 8px;background:#fff;box-shadow:0 3px 0 #123a4a40;display:flex;align-items:center;gap:7px;min-height:36px;will-change:transform}
 #tags button::after{content:"";position:absolute;inset:-4px 0}
+#tags span{text-align:left;line-height:1.15;padding:5px 0}#tags small{display:block;font-size:13px;font-weight:400;white-space:nowrap}
 #tags i{width:20px;height:20px;border-radius:50%;background:var(--c)}
 #tags button[aria-pressed=true]{background:var(--ink);color:#fff}
 #bar{position:fixed;right:24px;bottom:24px;display:flex;gap:10px}
@@ -91,7 +92,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 
 }
 @media(max-width:640px){
  header{left:16px;top:14px}
- #tags button{font-size:14px;padding:0 10px 0 6px;min-height:32px;gap:5px}#tags i{width:16px;height:16px}
+ #tags button{font-size:14px;padding:0 10px 0 6px;min-height:32px;gap:5px}#tags i{width:12px;height:12px}#tags span{padding:3px 0}#tags small{font-size:12px}
  #bar{left:16px;right:16px;bottom:16px}#bar button{flex:1;padding:0 10px}
  #card{left:16px;right:16px;bottom:76px;width:auto}
 }

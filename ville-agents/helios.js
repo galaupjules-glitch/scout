@@ -18,7 +18,7 @@ function dessiner() {
   if (!l.length) r.append(el('p', 'petit', 'Aucune mission pour le moment.'));
   for (const [m, t] of l) {
     const c = el('div', 'mission'), b = el('b'), i = el('i'), a = el('div', 'actions'), v = el('button', '', `Voir chez ${m.agent}`); v.type = 'button'; v.onclick = () => Atelier.aller(m.agent, m.outil);
-    c.style.setProperty('--m', AGENTS.find(x => x.nom === m.agent).couleur); b.append(i, m.agent); a.append(v); c.append(b, el('p', '', m.quoi), el('p', 'petit', t), a); r.append(c);
+    c.style.setProperty('--m', AGENTS.find(x => x.nom === m.agent).couleur); b.append(i, `${m.agent} · ${AGENTS.find(x => x.nom === m.agent).role}`); a.append(v); c.append(b, el('p', '', m.quoi), el('p', 'petit', t), a); r.append(c);
   }
   if (l.length) { const e = el('button', '', 'Vider la liste'); e.type = 'button'; e.onclick = () => { missions = []; garder(); dessiner(); }; r.append(e); }
   racine.replaceChildren(r);
