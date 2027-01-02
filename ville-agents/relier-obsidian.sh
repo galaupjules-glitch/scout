@@ -9,8 +9,13 @@ export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 command -v npx >/dev/null || fin "il manque Node.js. Installe-le depuis https://nodejs.org (bouton LTS), puis relance cette commande."
 mkdir -p "$D"; chmod 700 "$D"
 curl -fsSk -m 10 "$URL/obsidian-local-rest-api.crt" -o "$D/obsidian.crt" || fin "Obsidian ne répond pas. Ouvre Obsidian et vérifie que le module « Local REST API » est activé, puis relance."
-printf 'Colle ta clé Obsidian puis touche Entrée (elle reste invisible) : '
-IFS= read -rs CLE <"$TTY"; echo; CLE="$(printf %s "$CLE" | tr -d '[:space:]')"
+if { : <"$TTY"; } 2>/dev/null; then
+  printf 'Colle ta clé Obsidian puis touche Entrée (elle reste invisible) : '
+  IFS= read -rs CLE <"$TTY" || true; echo
+elif command -v osascript >/dev/null; then # lancé par Claude, sans terminal : une fenêtre du Mac demande la clé
+  CLE="$(osascript -e 'text returned of (display dialog "Colle ta clé Obsidian (Réglages, Local REST API). Elle reste sur ce Mac." default answer "" with hidden answer with title "Baie-Soleil")')" || fin "fenêtre fermée sans clé."
+else fin "lance cette commande dans l'app Terminal."; fi
+CLE="$(printf %s "$CLE" | tr -d '[:space:]')"
 [ -n "$CLE" ] || fin "aucune clé collée."
 ( umask 077; printf 'Authorization: Bearer %s\n' "$CLE" > "$D/entetes.txt" )
 CODE=$(curl -s -m 10 --cacert "$D/obsidian.crt" -H @"$D/entetes.txt" -o /dev/null -w '%{http_code}' "$URL/vault/" || true)
