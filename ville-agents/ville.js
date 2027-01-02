@@ -3,7 +3,7 @@
 const AGENTS = [
   { nom: 'Solal', cabane: 'Cabane Mimosa', role: '', couleur: '#ffc933', x: -22, z: 9.5, style: 'mimosa',
     perso: { peau: '#c98a5c', cheveux: '#2a1c17', coupe: 'court', tenue: 'chemise', coiffe: 'paille', lei: ['#ffffff', '#ff6f61'] } },
-  { nom: 'Coralie', cabane: 'Cabane Corail', role: '', couleur: '#ff7f96', x: -9.8, z: 9.8, style: 'corail',
+  { nom: 'Coralie', cabane: 'Cabane Corail', role: 'Publie', couleur: '#ff7f96', x: -9.8, z: 9.8, style: 'corail',
     perso: { peau: '#d69d6e', cheveux: '#3a241b', coupe: 'long', tenue: 'pareo', coiffe: 'fleur', lei: ['#ffffff', '#ffd84a'] } },
   { nom: 'Océane', cabane: 'Cabane Lagon', role: 'Spoofer', couleur: '#3f9fe8', x: -23.3, z: -9.6, style: 'lagon',
     perso: { peau: '#bd7c50', cheveux: '#241713', coupe: 'long', tenue: 'pareo', coiffe: 'couronne', lei: ['#ffffff', '#ff8fb0'] } },

@@ -2,7 +2,7 @@
 // Quatre sortes de fiches : note (un fait appris), decision (un choix, puis son résultat), savoir (une méthode
 // étape par étape, avec ses versions) et bilan (le dernier point fait par Hélios, qui transforme les notes en savoir-faire).
 const Cahier = (() => {
-const GENRES = { marche: 'Ce qui marche', erreur: 'Erreur à éviter', methode: 'Règle', gout: 'Goût' }, AGENTS_OK = ['Tous', 'Hélios', 'Marina', 'Zéphyr', 'Océane'];
+const GENRES = { marche: 'Ce qui marche', erreur: 'Erreur à éviter', methode: 'Règle', gout: 'Goût' }, AGENTS_OK = ['Tous', 'Hélios', 'Marina', 'Zéphyr', 'Océane', 'Coralie'];
 const SEUIL = 6, REPOS = 6 * 36e5; // un point automatique après 6 nouveautés, au plus toutes les 6 heures
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const bouton = (x, f, c) => { const b = el('button', c, x); b.type = 'button'; b.onclick = f; return b; };
@@ -65,7 +65,7 @@ async function point(auto) {
     await marquer({ essai: debut }); // un échec n'est pas réessayé tout seul en boucle
     const mems = (await db.collection('memoires').get().catch(() => ({ docs: [] }))).docs.map(d => d.data()), N = notes().slice(0, 120);
     const marina = mems.map(m => [m.regles, ...(m.lecons || []).map(x => `- ${x.quoi} : ${x.texte}`)].filter(Boolean).join('\n')).join('\n').slice(0, 9000);
-    const r = await s.json(`Tu es Hélios, le chef d'une équipe d'agents : Marina (planches de photos puis vidéos 720p), Zéphyr (qualité, 1080p), Océane (variantes). Tu fais le point sur la mémoire commune pour que l'équipe décide mieux la prochaine fois.
+    const r = await s.json(`Tu es Hélios, le chef d'une équipe d'agents : Marina (planches de photos puis vidéos 720p), Zéphyr (qualité, 1080p), Océane (variantes), Coralie (publication des Reels Test sur Instagram, lecture des résultats). Tu fais le point sur la mémoire commune pour que l'équipe décide mieux la prochaine fois.
 
 Réfléchis ainsi : cherche ce qui se répète, relie chaque réussite et chaque échec à sa cause probable, repère les contradictions, puis écris ou améliore des savoir-faire courts et applicables.
 Règles :
@@ -90,7 +90,7 @@ CE QUE MARINA A DÉJÀ APPRIS (gardé à part, rien à ranger)
 ${marina || 'rien'}
 
 Réponds seulement avec ce JSON, en français, en tutoyant la personne dans « constat » :
-{"constat":"2 ou 3 phrases simples : ce que tu as compris et ce que l'équipe change","savoirs":[{"code":"S… ou null","titre":"","pour":"Tous|Hélios|Marina|Zéphyr|Océane","quand":"dans quel cas s'en servir","etapes":[""]}],"ranger":["N…"]}`, { modelTier: 'complex' });
+{"constat":"2 ou 3 phrases simples : ce que tu as compris et ce que l'équipe change","savoirs":[{"code":"S… ou null","titre":"","pour":"Tous|Hélios|Marina|Zéphyr|Océane|Coralie","quand":"dans quel cas s'en servir","etapes":[""]}],"ranger":["N…"]}`, { modelTier: 'complex' });
     const constat = net(r?.constat, 600); if (!constat) throw Error('réponse vide');
     let n = 0, rate = 0; for (const x of (Array.isArray(r.savoirs) ? r.savoirs : []).slice(0, 5)) try { const c = x.code && l.find(y => y.type === 'savoir' && code(y) === x.code), V = new Map(de('savoir').map(y => [y, y.version])), k = await retenirSavoir({ ...x, code: c ? x.code : null }, 'Hélios'); if (V.get(k) !== k.version) n++; } catch (e) { rate++; console.warn(e); }
     if (!rate) for (const c of Array.isArray(r.ranger) ? r.ranger : []) { const x = N.find(x => code(x) === c); if (x && x.agent !== 'toi') await changer(x, { range: true }); } // rangée, jamais effacée

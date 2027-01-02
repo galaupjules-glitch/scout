@@ -99,7 +99,8 @@ Les noms et les rôles sont dans la liste `AGENTS`, tout en haut de `ville-agent
 - **Marina** : mémoire corporelle. Elle prend une vidéo (fichier, Google Drive ou Higgsfield), choisit trois moments, prépare une planche de trois photos où la personne est remplacée par toi et la contrôle. Tu valides ou tu refuses ; elle lance la vidéo en 720p. Une fois validée, la vidéo passe toute seule chez Zéphyr, qui la met en 1080p (MP4 H.264) et la range dans ton Drive (`ville-agents/marina.js`, sur claude.ai seulement). Les mémoires, la méthode apprise et tes refus restent dans la base privée de la page, pas dans ce dépôt.
 - **Océane** : variantes. Elle fabrique 1 à 30 versions par vidéo avec le moteur de Vexa et les range dans le dossier Drive choisi (`ville-agents/oceane.js`). Le moteur (dossier `vexa/`) vient de la page Vexa et n'est pas copié dans ce dépôt : sans lui, l'atelier le dit et s'arrête.
 - **Hélios**, le chef, dans la grande cabane : il reçoit l'ordre, le confie à l'agent concerné et suit les missions (`ville-agents/helios.js`).
-- **Solal, Coralie** : rôle à définir.
+- **Coralie**, la publication : elle prend les vidéos du dossier du jour rempli par Océane, prépare la nuit de Reels Test, la personne valide, puis tout part dans Publer. Elle lit aussi les résultats (`ville-agents/coralie.js`).
+- **Solal** : rôle à définir.
 
 ## La mémoire du village (Baie-Soleil)
 

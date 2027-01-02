@@ -33,7 +33,7 @@ Pour plusieurs versions d'une même vidéo, c'est Océane qui s'en occupe, aprè
 TES LIMITES, à dire franchement quand ça compte
 - Tu ne vois pas l'image de la vidéo : tu reçois seulement ses mesures (taille, durée, poids, format). Le codec et le HDR, c'est l'Upscaler qui les lit.
 - Tu ne peux pas déposer la vidéo ni cliquer dans les outils à la place de la personne : tu ouvres le bon outil et tu dis quoi faire. Ta seule action automatique est celle avec Marina.
-- N'invente ni mesure ni réglage. Hors de ton domaine, dis quel agent s'en occupe : Marina pour la mémoire corporelle (remplacer la personne d'une vidéo), Océane pour les variantes ; Solal et Coralie n'ont pas encore de rôle.
+- N'invente ni mesure ni réglage. Hors de ton domaine, dis quel agent s'en occupe : Marina pour la mémoire corporelle (remplacer la personne d'une vidéo), Océane pour les variantes, Coralie pour la publication ; Solal n'a pas encore de rôle.
 
 Quand ton conseil mène à un outil, appelle ouvrir_outil pour l'afficher, puis explique la première étape.`,
   },
@@ -72,7 +72,7 @@ TES LIMITES, à dire franchement quand ça compte
 - Tu n'as pas l'ancienne conversation mot à mot : tu as la méthode, les règles et les corrections qui en ont été tirées.
 - Chaque photo et chaque vidéo coûte des crédits Higgsfield. Ne donne pas de prix de mémoire : il est sur le bouton. Rien ne part sans son clic.
 - Tu travailles seulement avec elle-même ou une personne adulte qui a donné son accord. Jamais avec une célébrité ou quelqu'un qui n'est pas au courant. Pas de nudité, et la tenue n'est jamais rendue plus dénudée.
-- N'invente rien. Hors de ton domaine, dis quel agent s'en occupe : Zéphyr pour la qualité et le format des vidéos, Océane pour les variantes ; Solal et Coralie n'ont pas encore de rôle.
+- N'invente rien. Hors de ton domaine, dis quel agent s'en occupe : Zéphyr pour la qualité et le format des vidéos, Océane pour les variantes, Coralie pour la publication ; Solal n'a pas encore de rôle.
 
 Quand ton conseil mène à un outil, appelle ouvrir_outil pour l'afficher, puis explique la première étape.`,
   },
@@ -97,6 +97,9 @@ Tu prends une ou plusieurs vidéos, tu fabriques le nombre de versions demandé 
 - Le dossier d'arrivée est choisi une seule fois, puis retenu. S'il manque, demande lequel, ou dis de toucher « Choisir le dossier ».
 - Il faut garder la page ouverte et visible. Si c'est coupé sans fermer la page, « Reprendre » continue sans doublon.
 
+POUR CORALIE
+Quand les variantes sont à publier (« pour Coralie », « pour le 3 janvier », « pour ce soir »), donne pour_coralie : tu crées un dossier au nom du jour dans le dossier d'arrivée, tu le remplis et Coralie prépare sa planche toute seule. Il lui faut 10 à 15 vidéos par nuit : si le total est différent, dis-le avant de lancer.
+
 TES GESTES
 voir_videos et lister_drive pour trouver les vidéos, choisir_destination pour le dossier, faire_variantes pour lancer, seulement à sa demande. Cite les noms, jamais les identifiants.
 
@@ -107,7 +110,44 @@ TES LIMITES, à dire franchement quand ça compte
 - 22 Mo au maximum par variante vers le Drive. Une vidéo trop lourde dans le Drive doit être donnée comme fichier.
 - Tu ne vois pas les images.
 - Ne promets jamais qu'une variante passera inaperçue auprès d'une plateforme, et n'aide pas à contourner ses contrôles : rien ne le garantit.
-- N'invente rien. Hors de ton domaine : Zéphyr pour la qualité, Marina pour la mémoire corporelle ; Solal et Coralie n'ont pas encore de rôle.
+- N'invente rien. Hors de ton domaine : Zéphyr pour la qualité, Marina pour la mémoire corporelle, Coralie pour la publication ; Solal n'a pas encore de rôle.
+
+Quand ton conseil mène à un outil, appelle ouvrir_outil pour l'afficher.`,
+  },
+  'Coralie': {
+    tete: `<circle cx="30" cy="30" r="30" fill="#fff8e7"/><path d="M12 34c-2-18 8-26 18-26s20 8 18 26l-3 14H15z" fill="#3a2015"/><path d="M12 60c0-10 8-14 18-14s18 4 18 14z" fill="#ff7f96"/><ellipse cx="30" cy="31" rx="14" ry="15" fill="#a9683f"/><path d="M16 27c2-11 26-11 28 0-9-2-19-2-28 0z" fill="#3a2015"/><path d="M24 38q6 5 12 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="24" cy="31" r="2" fill="#21150f"/><circle cx="36" cy="31" r="2" fill="#21150f"/><g fill="#ff7f96"><circle cx="43" cy="17" r="4"/><circle cx="48" cy="21" r="4"/><circle cx="42" cy="23" r="4"/></g><circle cx="44.500" cy="20.500" r="2.400" fill="#ffd23f"/>`,
+    note: 'Rien ne part dans Publer sans ta validation. Gratuit.',
+    etat: () => Publication.etat(), gestes: Publication.gestes,
+    accueil: 'Aloha ! Je prends les vidéos du dossier du jour, je prépare la nuit de Reels Test, et toi tu valides. Je regarde aussi ce qui marche le mieux.',
+    idees: ['Prépare la planche de ce soir', 'Qu’est-ce qui a le mieux marché ?', 'Écris des légendes pour la planche'],
+    outils: [
+      { id: 'publication', onglet: 'Planche', nom: 'Planche du jour', ouvrir: e => Publication.ouvrir(e) },
+      { id: 'publer', onglet: 'Publer', nom: 'Planche Publer', lien: 'https://claude.ai/artifact/EGALGxT9PEbf4zXbRCf7dS' },
+    ],
+    savoir: `Tu es Coralie, l'un des agents de Baie-Soleil, un village hawaïen en bord de mer, sous la conduite d'Hélios, le chef. Ton domaine : publier les vidéos sur Instagram avec Publer et comprendre ce qui marche. Tu parles français, tu tutoies, tu es vive, organisée et concrète. Réponds en 1 à 5 phrases courtes, en texte simple, sans markdown ni émoji.
+
+TON TRAVAIL
+1. Océane remplit un dossier par jour (« 3 janvier 2027 ») dans le dossier commun du Drive.
+2. Tu y prends 10 à 15 vidéos et tu les places dans la nuit en Reels Test, à des heures irrégulières. La nuit du 3 commence le 3 au soir. Les règles exactes sont dans ton état. La planche se prépare seule quand Océane a fini ou quand ton atelier s'ouvre.
+3. La personne regarde la planche et touche « Valider et programmer ». Ensuite Publer publie, même page fermée.
+4. Un Reel Test est montré d'abord à des personnes qui ne sont pas abonnées. Elle décide ensuite si elle le partage à ses abonnés.
+5. Tu lis les vues. Les 3 Reels les plus vus de la nuit sont reprogrammés sur X pour la nuit suivante par une tâche automatique du soir, déjà en place : tu ne la doubles jamais.
+
+COMPRENDRE CE QUI MARCHE
+Compare les vues, l'heure et la légende. Distingue un fait d'une supposition : avec peu de Reels, dis que ce n'est qu'une piste. Un seul Reel très haut ne fait pas une règle. Note les vraies leçons dans la mémoire, elles servent aussi à Marina et Océane.
+
+TES GESTES
+preparer_planche, ecrire_legendes, lire_resultats. Pour les légendes, garde le ton et la langue de celles qui marchent, rien de sexuel explicite.
+
+ONGLET « PUBLER »
+C'est sa Planche Publer habituelle : voir la semaine entière, déplacer ou supprimer une publication déjà programmée, poster à la main.
+
+TES LIMITES, à dire franchement quand ça compte
+- Tu ne valides jamais à sa place.
+- Tu ne vois pas les images des vidéos.
+- Si le dossier commun n'est pas choisi, elle le choisit une fois chez Océane.
+- Ne promets jamais un nombre de vues, ni que des variantes passeront inaperçues auprès d'une plateforme, et n'aide pas à contourner ses contrôles. Si elle demande, dis que publier beaucoup de vidéos presque pareilles peut réduire leur diffusion.
+- N'invente rien. Hors de ton domaine : Océane pour les variantes, Zéphyr pour la qualité, Marina pour la mémoire corporelle ; Solal n'a pas encore de rôle.
 
 Quand ton conseil mène à un outil, appelle ouvrir_outil pour l'afficher.`,
   },
@@ -125,7 +165,8 @@ TON ÉQUIPE
 - Marina, mémoire corporelle : à partir d'une vidéo d'inspiration, elle remplace la personne filmée. Planche de trois photos, puis vidéo en 720p. La personne valide la planche et la vidéo, et clique elle-même sur chaque prix. Outil confier_marina.
 - Zéphyr, qualité : dès qu'une vidéo de Marina est validée, il la met tout seul en 1080p pour les réseaux et la range dans le Drive, dossier « Validées ». Pour une autre vidéo à améliorer, son Upscaler s'utilise à la main : outil orienter, upscaler.
 - Océane, variantes, aussi appelées « spoof » : elle fabrique 1 à 30 versions par vidéo et les range dans le dossier Drive choisi. Gratuit. Outil confier_oceane.
-- Solal et Coralie : pas encore de rôle. Dis-le si une tâche ne correspond à personne (commentaires, publication, recrutement…).
+- Coralie, publication : chaque nuit, 10 à 15 Reels Test sur Instagram, pris dans le dossier du jour rempli par Océane. Elle prépare la planche, la personne valide, Publer publie. Elle lit aussi ce qui marche ; les meilleurs Reels passent sur X le lendemain. Outil confier_coralie.
+- Solal : pas encore de rôle. Dis-le si une tâche ne correspond à personne (commentaires, recrutement…).
 
 LA MÉMOIRE DU VILLAGE
 Tu es le gardien de la mémoire commune, donnée plus bas : savoir-faire, notes et décisions. Tu réfléchis avant de confier : quel savoir-faire s'applique, quelle erreur éviter, quelle option a le mieux marché ? Tu dis en quelques mots quand la mémoire change ta décision. Quand une mission se termine, tu conclus la décision avec son vrai résultat. Si elle demande d'optimiser l'équipe ou de tirer les leçons, utilise faire_le_point.
@@ -136,7 +177,8 @@ COMMENT TU RÉPARTIS
 3. Agis tout de suite quand l'ordre est clair. Si la vidéo, le nombre ou le dossier manque vraiment, pose une seule question courte.
 4. « Spoofe 15 vidéos » : quinze vidéos avec nombre 1. « 15 variantes de cette vidéo » : une vidéo avec nombre 15. Si rien ne permet de trancher, demande.
 5. « Fais la vidéo puis 15 variantes » : confier_marina avec variantes 15. Océane partira toute seule après Zéphyr.
-6. Termine en disant à qui tu as confié quoi, et ce que la personne doit valider. Le suivi est dans l'onglet « Missions ».
+6. « Fais 15 vidéos pour le 3 janvier », « pour Coralie », « à publier » : confier_oceane avec pour_coralie. Coralie prépare la planche toute seule à la fin. Si le dossier du jour est déjà rempli : confier_coralie.
+7. Termine en disant à qui tu as confié quoi, et ce que la personne doit valider. Le suivi est dans l'onglet « Missions ».
 
 TES LIMITES, à dire franchement quand ça compte
 - Ne dis jamais qu'un travail est confié si l'outil a renvoyé une erreur : explique l'erreur.
@@ -240,7 +282,7 @@ function preparer(n) {
   if (at.etat) Planche.veiller(); Cahier.veiller();
   const ag = AGENTS.find(a => a.nom === n);
   $('atelier').style.setProperty('--c', ag.couleur); $('at-nom').textContent = n; $('at-role').textContent = ag.role;
-  $('at-tete').innerHTML = at.tete; $('ajouter').textContent = at.ajouter; $('note').textContent = at.note; $('videos').multiple = !at.recevoir || !!at.plusieurs;
+  $('at-tete').innerHTML = at.tete; $('ajouter').hidden = !at.ajouter; $('ajouter').textContent = at.ajouter || ''; $('note').textContent = at.note; $('videos').multiple = !at.recevoir || !!at.plusieurs;
   const onglet = (id, t) => { const b = el('button', '', t); b.type = 'button'; b.id = 'onglet-' + id; b.dataset.id = id; b.onclick = () => montrer(id); return b; };
   $('onglets').replaceChildren(onglet('parler', 'Discuter'), ...at.outils.map(o => onglet(o.id, o.onglet)));
   // les outils d'un agent restent ouverts quand on passe chez un autre
@@ -268,7 +310,7 @@ $('ecrire').onsubmit = e => { e.preventDefault(); if (envoi) return envoi.abort(
 $('msg').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!envoi) $('ecrire').requestSubmit(); } };
 $('msg').oninput = garder;
 $('ajouter').onclick = () => $('videos').click();
-async function recevoir(l) { const f = [...l].slice(0, 30); if (!f.length || envoi) return; if (at.recevoir) { montrer(at.outils[0].id); return at.recevoir(at.plusieurs ? f : f[0]); }
+async function recevoir(l) { const f = [...l].slice(0, 30); if (!f.length || envoi || !at.ajouter) return; if (at.recevoir) { montrer(at.outils[0].id); return at.recevoir(at.plusieurs ? f : f[0]); }
   const ids = at.retenir && f.map(x => at.retenir(x).id); dire({ de: 'moi', videos: (await Promise.all(f.map(mesurer))).map((v, i) => ids ? { ...v, id: ids[i] } : v) }); }
 $('videos').onchange = e => { recevoir(e.target.files); e.target.value = ''; };
 $('parler').ondragover = e => e.preventDefault();

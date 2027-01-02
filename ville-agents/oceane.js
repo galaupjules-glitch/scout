@@ -11,10 +11,10 @@ const PAYS = { us: 'États-Unis', uk: 'Royaume-Uni', au: 'Australie', ca: 'Canad
 const media = n => /\.(mp4|mov|m4v|webm|mkv|ts|mts|jpe?g|png|webp|heic|heif)$/i.test(n);
 let racine, choix = [], commandes = [], nav = null, souci = '', travaille = false, moteur, demande = 0;
 const connus = new Map(); // tout ce qu'un agent peut désigner par son identifiant
-let regl = { nombre: 1, mode: 'leger', pays: 'us', miroir: false, discrets: true }, dossier = null;
+let regl = { nombre: 1, mode: 'leger', pays: 'us', miroir: false, discrets: true, coralie: false, jour: null }, dossier = null;
 try { const s = JSON.parse(localStorage.getItem('baie-soleil.variantes')) || {}; regl = reglages(s.regl); if (nu(s.dossier?.id)) dossier = { id: s.dossier.id, nom: String(s.dossier.nom) }; } catch { /* première visite */ }
 function reglages(r = {}) {
-  r ||= {}; return { nombre: Math.min(30, Math.max(1, Math.round(+r.nombre) || 1)), mode: r.mode in MODES ? r.mode : 'leger', pays: r.pays in PAYS ? r.pays : 'us', miroir: r.miroir === true, discrets: r.discrets !== false };
+  r ||= {}; return { nombre: Math.min(30, Math.max(1, Math.round(+r.nombre) || 1)), mode: r.mode in MODES ? r.mode : 'leger', pays: r.pays in PAYS ? r.pays : 'us', miroir: r.miroir === true, discrets: r.discrets !== false, coralie: r.coralie === true || Publication.estJour(r.jour), jour: Publication.estJour(r.jour) ? r.jour : null };
 }
 const retenir = () => { try { localStorage.setItem('baie-soleil.variantes', JSON.stringify({ regl, dossier })); } catch { /* stockage indisponible */ } };
 // le moteur est chargé à la première commande
@@ -56,7 +56,9 @@ function commander(l, r, de = 'toi') {
   const q = reglages({ ...regl, ...(typeof r === 'number' ? { nombre: r } : r) });
   if (!l.length) throw Error('aucune vidéo choisie');
   if (l.length * q.nombre > TOTAL) throw Error(`${l.length * q.nombre} variantes d’un coup, c’est trop : ${TOTAL} au maximum`);
-  const c = { id: crypto.randomUUID(), l, r: q, de, k: 0, total: l.length * q.nombre, etat: 'attente', etape: '', part: 0, pris: new Set() };
+  if (q.coralie && l.some(x => /\.(jpe?g|png|webp|heic|heif)$/i.test(x.nom))) throw Error('Coralie publie des vidéos, pas des photos');
+  if (q.coralie) q.jour ||= Publication.prochaine();
+  const c = { id: crypto.randomUUID(), faits: [], l, r: q, de, k: 0, total: l.length * q.nombre, etat: 'attente', etape: '', part: 0, pris: new Set() };
   commandes.unshift(c); dessiner(); traiter(); return c;
 }
 const nomme = l => l.length === 1 ? `« ${l[0].nom} »` : pl(l.length, 'vidéo');
@@ -78,6 +80,11 @@ async function traiter() {
       if (!c.cible) { c.etat = 'dossier'; dessiner(); continue; }
       c.etat = 'cours'; dire('je prépare'); dessiner();
       const M = await charger(); let info, i = -1;
+      if (c.r.jour) { // pour Coralie : un dossier par jour, réutilisé s'il existe déjà
+        dire('je prépare le dossier du jour'); const nom = Publication.nomDossier(c.r.jour);
+        try { c.jourDossier ||= (await M.Drive.dossiers(c.cible.id)).find(d => d.nom.trim().toLowerCase() === nom.toLowerCase()) || await M.Drive.creerDossier(nom, c.cible.id); } catch (e) { throw { message: M.Drive.expliquer(e), detail: e }; }
+        c.cible = { id: c.jourDossier.id, nom: c.jourDossier.nom };
+      }
       while (c.k < c.total) {
         fini();
         const s = c.l[Math.floor(c.k / c.r.nombre)], no = c.k % c.r.nombre + 1;
@@ -97,10 +104,10 @@ async function traiter() {
         }
         dire(`je range la variante ${c.k + 1}`, .95);
         const essai = c.reste.essai; c.reste.essai = true; // un envoi interrompu est d'abord recherché dans le Drive, jamais doublé
-        try { await M.Drive.envoyer(c.reste.nom, c.reste.blob, c.cible.id, essai); } catch (e) { throw { message: M.Drive.expliquer(e), detail: e }; }
+        try { const f = await M.Drive.envoyer(c.reste.nom, c.reste.blob, c.cible.id, essai); if (f?.id) c.faits.push({ id: f.id, nom: c.reste.nom }); } catch (e) { throw { message: M.Drive.expliquer(e), detail: e }; }
         c.reste = null; c.k++; c.part = 0; dessiner();
       }
-      c.etat = 'finie';
+      c.etat = 'finie'; if (c.r.jour) Publication.arrive(c.r.jour, c.cible, c.faits);
     } catch (e) {
       if (e?.arret || c.stop.signal.aborted) c.souci = ''; else { console.warn(e); c.souci = e instanceof Error || !e?.code ? String(e?.message || 'une erreur est survenue').slice(0, 260) : dit(e); }
       c.etat = 'arretee'; if (c.souci && !e?.detail && !e?.code && c.cible) Cahier.apprendre('erreur', c.souci, 'Océane');
@@ -150,7 +157,7 @@ function dessiner() {
   const pas = el('div', 'pas'), bouge = d => { regl.nombre = Math.min(30, Math.max(1, regl.nombre + d)); retenir(); dessiner(); }, m = bouton('−', () => bouge(-1)), q = bouton('+', () => bouge(1)); m.id = 'va-moins'; q.id = 'va-plus'; m.setAttribute('aria-label', 'Moins'); q.setAttribute('aria-label', 'Plus'); m.disabled = regl.nombre <= 1; q.disabled = regl.nombre >= 30; pas.append(m, el('output', '', regl.nombre), q); r.append(pas);
   const g = el('div', 'regl'), menu = (t, cle, o) => { const x = el('label', '', t), s = el('select'); s.id = 'va-' + cle; for (const [v, n] of Object.entries(o)) { const e = el('option', '', n); e.value = v; s.append(e); } s.value = regl[cle]; s.onchange = () => { regl[cle] = s.value; retenir(); }; x.append(s); return x; };
   const coche = (t, cle) => { const x = el('label', 'coche'), b = el('input'); b.type = 'checkbox'; b.id = 'va-' + cle; b.checked = regl[cle]; b.onchange = () => { regl[cle] = b.checked; retenir(); }; x.append(b, t); return x; };
-  g.append(menu('Mode', 'mode', MODES), menu('Métadonnées (pays)', 'pays', PAYS), coche('Noms de fichiers discrets', 'discrets'), coche('Inverser (miroir)', 'miroir')); r.append(g);
+  g.append(menu('Mode', 'mode', MODES), menu('Métadonnées (pays)', 'pays', PAYS), coche('Noms de fichiers discrets', 'discrets'), coche('Inverser (miroir)', 'miroir'), coche('Pour Coralie : dossier de la prochaine nuit', 'coralie')); r.append(g);
   r.append(el('h4', '', 'Dossier d’arrivée')); const z = el('div', 'actions'); z.append(el('span', '', c ? `« ${c.nom} »` : 'Pas encore choisi'), bouton(c ? 'Changer' : 'Choisir le dossier', () => parcourir('dossier'))); r.append(z);
   if (nav?.pour === 'dossier') r.append(navigateur());
   const n = choix.length * regl.nombre, go = bouton(n ? `Faire ${pl(n, 'variante')}` : 'Choisis d’abord une vidéo', () => { try { commander(choix, null); choix = []; souci = ''; dessiner(); racine.scrollTop = 0; } catch (e) { souci = e.message[0].toUpperCase() + e.message.slice(1) + '.'; dessiner(); } }, 'fort'); go.disabled = !n; r.append(go);
@@ -175,11 +182,11 @@ const voir = [{ name: 'voir_videos', description: 'Liste les vidéos déjà dans
   } }];
 const destination = { name: 'choisir_destination', description: 'Retient le dossier Drive où ranger toutes les variantes, seulement si la personne l’a nommé. Donne l’identifiant et le nom rendus par lister_drive.', inputSchema: objet({ id: { type: 'string' }, nom: { type: 'string' } }, ['id', 'nom']),
   execute: async i => { if (!nu(String(i.id))) throw Error('dossier inconnu'); await choisirDossier({ id: String(i.id), nom: String(i.nom).slice(0, 80) }); return `Les variantes iront dans « ${i.nom} ».`; } };
-const schema = objet({ videos: { type: 'array', items: { type: 'string' }, description: 'identifiants' }, nombre: { type: 'integer', minimum: 1, maximum: 30, description: 'variantes par vidéo' }, mode: { type: 'string', enum: Object.keys(MODES) }, pays: { type: 'string', enum: Object.keys(PAYS) }, miroir: { type: 'boolean' } }, ['videos', 'nombre']);
-const faire = (i, de) => { const { videos, nombre, mode, pays, miroir } = i; return commander([...new Set(videos)].map(trouver), { nombre, ...(mode && { mode }), ...(pays && { pays }), ...(miroir != null && { miroir }) }, de); };
+const schema = objet({ videos: { type: 'array', items: { type: 'string' }, description: 'identifiants' }, nombre: { type: 'integer', minimum: 1, maximum: 30, description: 'variantes par vidéo' }, mode: { type: 'string', enum: Object.keys(MODES) }, pays: { type: 'string', enum: Object.keys(PAYS) }, miroir: { type: 'boolean' }, pour_coralie: { type: 'string', description: 'à donner si les variantes sont à publier : date du soir AAAA-MM-JJ, ou « prochaine ». Elles vont dans le dossier de ce jour et Coralie prépare sa planche' } }, ['videos', 'nombre']);
+const faire = (i, de) => { const { videos, nombre, mode, pays, miroir, pour_coralie: pc } = i, jour = pc ? /^proch/i.test(pc) ? Publication.prochaine() : pc : null; if (jour && !Publication.estJour(jour)) throw Error('date attendue : AAAA-MM-JJ'); return commander([...new Set(videos)].map(trouver), { nombre, ...(mode && { mode }), ...(pays && { pays }), ...(miroir != null && { miroir }), ...(jour && { jour }) }, de); };
 return {
   ouvrir: e => { racine = e; dessiner(); return Planche.veiller().then(dessiner); },
-  recevoir: l => ajouter(l.map(deFichier)), deFichier, trouver, commander, faire, schema, voir, destination, etatDe,
+  recevoir: l => ajouter(l.map(deFichier)), deFichier, cible, trouver, commander, faire, schema, voir, destination, etatDe,
   commande: id => commandes.find(c => c.id === id),
   etat: () => `dossier d’arrivée : ${cible() ? `« ${cible().nom} »` : 'pas encore choisi'} ; réglages : ${pl(regl.nombre, 'variante')} par vidéo, mode ${MODES[regl.mode]}, métadonnées ${PAYS[regl.pays]} ; vidéos choisies dans l’onglet : ${choix.map(x => `${x.nom} (${x.id})`).join(', ') || 'aucune'}\nCommandes :\n${commandes.slice(0, 8).map(c => `- ${pl(c.r.nombre, 'variante')} de ${nomme(c.l)} : ${etatDe(c)}`).join('\n') || 'aucune'}`,
   gestes: [...voir, destination, { name: 'faire_variantes', description: 'Lance la fabrication des variantes et leur rangement dans le Drive (gratuit). Seulement si la personne le demande.', inputSchema: schema, execute: i => `Commande lancée : ${etatDe(faire(i, 'toi'))}.` }],
