@@ -761,17 +761,29 @@ function banner(msg,err){const b=$("#banner");clearTimeout(bannerTimer);if(!msg)
   b.innerHTML="";const t=document.createElement("span");t.textContent=msg;const x=document.createElement("button");x.className="ghost icon bx";x.setAttribute("aria-label","Fermer le message");x.textContent="✕";x.onclick=()=>banner(null);
   b.append(t,x);if(!err&&!/…$/.test(msg))bannerTimer=setTimeout(()=>banner(null),8000)}
 async function call(server,tool,input){if(!mcp)throw {code:"not_granted"};const r=await mcp.callTool(server,tool,input);return r.payload}
+/* compte remplacé dans Publer : ses publications ont disparu avec lui, on les retire de la planche
+   (les cartes pas encore envoyées restent et partiront sur le nouveau compte) */
+function dropAccount(net,oldId,newName){
+  const gone=S.slots.filter(s=>s.status==="sent"&&netOf(s)===net&&(!s.acctId||s.acctId===oldId));
+  gone.forEach(s=>delete S.used[s.fileId]);
+  S.slots=S.slots.filter(s=>!gone.includes(s));
+  for(const k in PUB)delete PUB[k];
+  const lab=net==="twitter"?"X":"Instagram";
+  return `Compte ${lab} remplacé dans Publer : la planche utilise maintenant « ${newName} ».`+(gone.length?` ${gone.length} publication(s) de l'ancien compte retirée(s).`:"");
+}
 async function loadAccounts(){
   const sel=$("#s-account"),xs=$("#s-xaccount");
   try{const p=await call(PUBLER,"lookup_publer_accounts",{});const all=(p&&p.accounts)||[];
     const accs=all.filter(a=>/instagram/i.test(a.provider||a.channel||""));const xa=all.filter(a=>/twitter|^x\b/i.test(a.provider||a.channel||""));
     xs.innerHTML=xa.length?xa.map(a=>`<option value="${esc(a.id)}" data-name="${esc(a.name)}">${esc(a.name)} (X)</option>`).join(""):`<option value="">Aucun compte X dans Publer</option>`;
-    if(xa.length){if(!xa.some(a=>a.id===S.settings.xAccountId)){S.settings.xAccountId=xa[0].id;S.settings.xAccountName=xa[0].name}else S.settings.xAccountName=xa.find(a=>a.id===S.settings.xAccountId).name;xs.value=S.settings.xAccountId}
+    const swapped=[];
+    if(xa.length){if(!xa.some(a=>a.id===S.settings.xAccountId)){if(S.settings.xAccountId)swapped.push(dropAccount("twitter",S.settings.xAccountId,xa[0].name));S.settings.xAccountId=xa[0].id;S.settings.xAccountName=xa[0].name}else S.settings.xAccountName=xa.find(a=>a.id===S.settings.xAccountId).name;xs.value=S.settings.xAccountId}
     if(!accs.length){sel.innerHTML=`<option value="">Aucun compte Instagram dans Publer</option>`;setChip("#c-publer","err","Publer : aucun compte");return}
     sel.innerHTML=accs.map(a=>`<option value="${esc(a.id)}" data-name="${esc(a.name)}">${esc(a.name)} (Instagram)</option>`).join("");
-    if(!accs.some(a=>a.id===S.settings.accountId)){S.settings.accountId=accs[0].id;S.settings.accountName=accs[0].name}
+    if(!accs.some(a=>a.id===S.settings.accountId)){if(S.settings.accountId)swapped.push(dropAccount("instagram",S.settings.accountId,accs[0].name));S.settings.accountId=accs[0].id;S.settings.accountName=accs[0].name}
     else S.settings.accountName=accs.find(a=>a.id===S.settings.accountId).name;
     sel.value=S.settings.accountId;save();setChip("#c-publer","ok","Publer");renderAll();pullPubler();
+    if(swapped.length)banner(swapped.join(" "),false);
   }catch(e){sel.innerHTML=`<option value="">Comptes indisponibles</option>`;setChip("#c-publer","err","Publer");banner(explain(e,PUBLER),true)}
 }
 
@@ -900,7 +912,7 @@ async function runSend(list){
   const bar=$("#progress");bar.hidden=false;const fill=bar.firstElementChild;let done=0,fails=0;
   for(const s of list){
     s.status="sending";s.error="";renderBoard();
-    try{await sendOne(s);s.status="sent";s.sentMode=S.sendMode;S.used[s.fileId]=true;sentDays.push(s.date)}
+    try{await sendOne(s);s.status="sent";s.acctId=acctOf(netOf(s)).id;s.sentMode=S.sendMode;S.used[s.fileId]=true;sentDays.push(s.date)}
     catch(e){fails++;const amb=e&&["server_unavailable","upstream_error","cancelled"].includes(e.code);
       s.status=amb?"unsure":"error";s.error=amb?"Pas de réponse claire : vérifie dans Publer avant de renvoyer.":explain(e,(e&&e.server)||PUBLER);
       if(e&&["needs_reauth","server_not_connected","not_in_manifest","blocked_by_policy","not_granted","selection_required"].includes(e.code)){banner(s.error,true);save();break}}
