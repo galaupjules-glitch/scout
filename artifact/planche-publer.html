@@ -109,6 +109,17 @@ details.panel[open]>summary{border-bottom:1px solid var(--line)}
 .netf button{border:0;border-radius:0;padding:6px 12px;display:inline-flex;align-items:center;gap:6px;background:var(--surface)}
 .netf button+button{border-left:1px solid var(--line)}
 .netf button.on{background:var(--fg);color:var(--bg)}
+.accts{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:16px;display:grid;gap:12px}
+.accts-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.accts-head h2{margin:0;font-size:16px}
+.acct-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.acct{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}
+.acct .av{width:44px;height:44px;flex:0 0 44px;font-size:14px;overflow:visible}
+.acct .av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.acct .av svg{width:16px;height:16px;right:-4px;bottom:-4px}
+.acct .nm{font-weight:600}
+.acct .tag{display:inline-block;margin-top:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--sunk);color:var(--muted)}
+.acct .tag.use{background:var(--fg);color:var(--bg)}
 .ni svg{width:15px;height:15px;display:block}
 .net-pick{display:flex;gap:8px;flex-wrap:wrap}
 .net-pick button{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px}
@@ -255,11 +266,12 @@ details.panel[open]>summary{border-bottom:1px solid var(--line)}
 
   <div class="row" style="justify-content:space-between">
     <div class="row"><div class="netf" role="group" aria-label="Afficher">
-      <button data-net="all">Tout</button><button data-net="instagram"><span class="ni" data-icon="ig"></span>Instagram</button><button data-net="twitter"><span class="ni" data-icon="x"></span>X</button></div>
+      <button data-net="all">Tout</button><button data-net="instagram"><span class="ni" data-icon="ig"></span>Instagram</button><button data-net="twitter"><span class="ni" data-icon="x"></span>X</button><button data-net="accounts" title="Voir les comptes connectés à Publer">👤 Comptes</button></div>
       <span class="muted" style="font-size:13px" id="net-help"></span></div>
     <div class="row"><button id="w-local" title="Choisis ou glisse ici les mêmes vidéos depuis ton téléphone ou ton ordi pour afficher leur image">📷 Ajouter les images</button><input type="file" id="local-files" accept="video/*,image/*" multiple hidden><button id="w-fill">Re-mélanger la semaine</button><button class="ghost" id="w-clear">Vider la semaine</button></div>
   </div>
 
+  <section class="accts" id="accts" hidden aria-labelledby="accts-title"></section>
   <div class="board-scroll"><div class="board" id="board"></div></div>
 </div>
 
@@ -487,10 +499,26 @@ function bindSettings(){
 }
 
 /* ---------- filtre réseau ---------- */
-function renderNetFilter(){const f=S.netFilter||"all";document.querySelectorAll(".netf button").forEach(b=>b.classList.toggle("on",b.dataset.net===f));
+function renderNetFilter(){const f=S.netFilter||"all";document.querySelectorAll(".netf button").forEach(b=>b.classList.toggle("on",b.dataset.net==="accounts"?!!S.showAccounts:!S.showAccounts&&b.dataset.net===f));
+  $("#accts").hidden=!S.showAccounts;$(".board-scroll").hidden=!!S.showAccounts;if(S.showAccounts)renderAccounts();
   $("#net-help").textContent=f==="twitter"?"Le bouton + ajoute des vidéos pour X.":f==="instagram"?"Le bouton + ajoute des vidéos pour Instagram.":"⚡ Auto crée des Reels Test Instagram · + ajoute pour Instagram (change le réseau sur la carte)."}
 document.querySelectorAll(".ni[data-icon]").forEach(el=>el.innerHTML=el.dataset.icon==="x"?XI:IG);
-document.querySelectorAll(".netf button").forEach(b=>b.onclick=()=>{S.netFilter=b.dataset.net;save();renderNetFilter();renderBoard()});
+document.querySelectorAll(".netf button").forEach(b=>b.onclick=()=>{if(b.dataset.net==="accounts")S.showAccounts=!S.showAccounts;else{S.showAccounts=false;S.netFilter=b.dataset.net}save();renderNetFilter();renderBoard()});
+/* onglet Comptes : les comptes connectés à l'espace Publer, tels que Publer les donne */
+var ACCOUNTS=null,acctErr="";
+function renderAccounts(){
+  const st=S.settings;const list=ACCOUNTS||[];
+  const card=a=>{const x=/twitter|^x\b/i.test(a.provider||a.channel||"");const ig=/instagram/i.test(a.provider||a.channel||"");
+    const used=(ig&&a.id===st.accountId)||(x&&a.id===st.xAccountId);
+    const net=ig?"Instagram":x?"X (Twitter)":(a.channel||a.provider||"");
+    return `<div class="acct"><span class="av">${a.avatar?`<img src="${esc(a.avatar)}" alt="" onerror="this.remove()">`:""}${a.avatar?"":esc(initials(a.name))}${ig?IG:x?XI:""}</span>
+      <div><div class="nm">${esc(a.name)}</div><div class="muted" style="font-size:13px">${esc(net)}${a.workspace?" · espace "+esc(a.workspace):""}</div>
+      <span class="tag${used?" use":""}">${used?"Utilisé par la planche":ig||x?"Connecté, pas utilisé":"Connecté (réseau non géré par la planche)"}</span></div></div>`};
+  $("#accts").innerHTML=`<div class="accts-head"><h2 id="accts-title">Comptes connectés à Publer${list.length?` · ${list.length}`:""}</h2><button id="accts-refresh">↻ Actualiser</button></div>
+    ${acctErr?`<div class="banner err">${esc(acctErr)}</div>`:!mcp?`<div class="muted">Ouvre la page dans claude.ai pour voir les comptes.</div>`:ACCOUNTS===null?`<div class="muted">Chargement des comptes…</div>`:list.length?`<div class="acct-list">${list.map(card).join("")}</div>`:`<div class="muted">Aucun compte connecté dans Publer.</div>`}
+    <span class="muted" style="font-size:12px">Liste lue en direct dans Publer. Pour ajouter, retirer ou reconnecter un compte, passe par Publer (Comptes), puis clique « Actualiser ». Le compte utilisé se change dans les réglages.</span>`;
+  $("#accts-refresh").onclick=()=>{ACCOUNTS=null;acctErr="";renderAccounts();loadAccounts()};
+}
 
 /* ---------- calendrier : actions ---------- */
 $("#board").addEventListener("click",e=>{
@@ -773,7 +801,7 @@ function dropAccount(net,oldId,newName){
 }
 async function loadAccounts(){
   const sel=$("#s-account"),xs=$("#s-xaccount");
-  try{const p=await call(PUBLER,"lookup_publer_accounts",{});const all=(p&&p.accounts)||[];
+  try{const p=await call(PUBLER,"lookup_publer_accounts",{});const all=(p&&p.accounts)||[];ACCOUNTS=all;acctErr="";
     const accs=all.filter(a=>/instagram/i.test(a.provider||a.channel||""));const xa=all.filter(a=>/twitter|^x\b/i.test(a.provider||a.channel||""));
     xs.innerHTML=xa.length?xa.map(a=>`<option value="${esc(a.id)}" data-name="${esc(a.name)}">${esc(a.name)} (X)</option>`).join(""):`<option value="">Aucun compte X dans Publer</option>`;
     const swapped=[];
@@ -784,7 +812,8 @@ async function loadAccounts(){
     else S.settings.accountName=accs.find(a=>a.id===S.settings.accountId).name;
     sel.value=S.settings.accountId;save();setChip("#c-publer","ok","Publer");renderAll();pullPubler();
     if(swapped.length)banner(swapped.join(" "),false);
-  }catch(e){sel.innerHTML=`<option value="">Comptes indisponibles</option>`;setChip("#c-publer","err","Publer");banner(explain(e,PUBLER),true)}
+  }catch(e){sel.innerHTML=`<option value="">Comptes indisponibles</option>`;setChip("#c-publer","err","Publer");acctErr=explain(e,PUBLER);ACCOUNTS=ACCOUNTS||[];banner(acctErr,true)}
+  finally{if(S.showAccounts)renderAccounts()}
 }
 
 /* ---------- sélecteur Drive (dossier, fichiers, fichier) ---------- */
@@ -965,10 +994,11 @@ async function pullPubler(){
     sent.forEach(s=>{let m=s.publerId&&posts.find(q=>q.id===s.publerId);
       if(!m){const sn=netOf(s);m=posts.find(q=>!used.has(q.key)&&(sn==="twitter"?!q.ig:q.ig)&&(!q.account||q.account===acctOf(sn).name)&&q.date===s.date&&q.time===s.time)}
       if(m){used.add(m.key);m.linked=true;if(m.id)s.publerId=m.id;s.pubStatus=m.status;if(s.publerId&&(s.date!==m.date||s.time!==m.time)){s.date=m.date;s.time=m.time}}
-      else if(s.publerId&&s.date>=addDays(wk,0)&&s.date<=addDays(wk,6)){removed++;S.slots=S.slots.filter(x=>x!==s)}});
+      /* introuvable dans Publer : supprimée là-bas, ou envoyée vers un ancien compte (cartes sans compte noté) */
+      else if((s.publerId||!s.acctId)&&s.date>=addDays(wk,0)&&s.date<=addDays(wk,6)){removed++;delete S.used[s.fileId];S.slots=S.slots.filter(x=>x!==s)}});
     PUB[wk]={posts,at:Date.now()};lastPull=Date.now();save();
     setChip("#c-publer","ok","Publer");
-    if(removed)banner(`${removed} publication(s) supprimée(s) dans Publer ont été retirées de la planche.`,false);
+    if(removed)banner(`${removed} carte(s) introuvable(s) dans Publer (supprimée(s) ou ancien compte) retirée(s) de la planche.`,false);
     if(wk===S.weekStart){renderBoard();renderCounts()}
   }catch(e){if(AUTH.includes(e&&e.code))banner("Synchro Publer : "+explain(e,PUBLER),true)}
   finally{pulling=false;const d=new Date(lastPull);$("#c-sync").textContent=lastPull?`↻ Synchro ${pad(d.getHours())}:${pad(d.getMinutes())}`:"↻ Synchro Publer"}
