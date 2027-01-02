@@ -103,7 +103,7 @@ async function traiter() {
       c.etat = 'finie';
     } catch (e) {
       if (e?.arret || c.stop.signal.aborted) c.souci = ''; else { console.warn(e); c.souci = e instanceof Error || !e?.code ? String(e?.message || 'une erreur est survenue').slice(0, 260) : dit(e); }
-      c.etat = 'arretee';
+      c.etat = 'arretee'; if (c.souci && !e?.detail && !e?.code && c.cible) Cahier.apprendre('erreur', c.souci, 'Océane');
     }
     dessiner();
   }

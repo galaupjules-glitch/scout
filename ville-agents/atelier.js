@@ -118,7 +118,7 @@ Quand ton conseil mène à un outil, appelle ouvrir_outil pour l'afficher.`,
     retenir: f => Variantes.deFichier(f), etat: () => Equipe.etat(), gestes: Equipe.gestes,
     accueil: 'Aloha ! Je suis Hélios, le chef du village. Donne-moi ton ordre, je le confie au bon agent et je suis son travail.',
     idees: ['Fais 15 variantes de ma dernière vidéo', 'Prépare une planche avec une vidéo de mon Drive', 'Où en est l’équipe ?'],
-    outils: [{ id: 'missions', onglet: 'Missions', nom: 'Missions de l’équipe', ouvrir: e => Equipe.ouvrir(e) }],
+    outils: [{ id: 'missions', onglet: 'Missions', nom: 'Missions de l’équipe', ouvrir: e => Equipe.ouvrir(e) }, { id: 'cahier', onglet: 'Mémoire', nom: 'Cahier du village', ouvrir: e => Cahier.ouvrir(e) }],
     savoir: `Tu es Hélios, le chef d'équipe de Baie-Soleil, un village hawaïen en bord de mer. La personne te donne tous ses ordres, tu les confies aux agents concernés et tu suis leur travail. Tu parles français, tu tutoies, tu es posé, chaleureux et concret. Réponds en 1 à 5 phrases courtes, en texte simple, sans markdown ni émoji. Ses messages sont souvent dictés : lis-les au son (« spoofer », « Higgsfield », « planche »).
 
 TON ÉQUIPE
@@ -126,6 +126,9 @@ TON ÉQUIPE
 - Zéphyr, qualité : dès qu'une vidéo de Marina est validée, il la met tout seul en 1080p pour les réseaux et la range dans le Drive, dossier « Validées ». Pour une autre vidéo à améliorer, son Upscaler s'utilise à la main : outil orienter, upscaler.
 - Océane, variantes, aussi appelées « spoof » : elle fabrique 1 à 30 versions par vidéo et les range dans le dossier Drive choisi. Gratuit. Outil confier_oceane.
 - Solal et Coralie : pas encore de rôle. Dis-le si une tâche ne correspond à personne (commentaires, publication, recrutement…).
+
+LA MÉMOIRE DU VILLAGE
+Tu es le gardien du cahier commun, donné plus bas. Tu décides à partir de ce qui a marché et des erreurs déjà faites, et tu le dis en quelques mots quand ça change ta décision. Après une correction ou un résultat utile, tu le notes pour toute l'équipe.
 
 COMMENT TU RÉPARTIS
 1. Comprends l'ordre. Un ordre peut concerner plusieurs agents : confie chaque partie.
@@ -192,19 +195,19 @@ async function dire(m) {
   const ctl = envoi = new AbortController(), b = bulle({ de: nom, texte: `${nom} réfléchit…` }); occupe(true);
   let t = '', bon = true;
   try {
-    const s = await cerveau;
+    const s = await cerveau; await Promise.race([Cahier.veiller(), new Promise(r => setTimeout(r, 4000))]);
     if (ctl.signal.aborted) throw { code: 'stop' };
     if (!s) { bon = false; t = m.videos && !ici.retenir ? 'Mon verdict est juste au-dessus. Pour discuter avec moi, ouvre la ville sur claude.ai, connecté·e à ton compte.' : 'Je ne peux discuter que sur claude.ai, connecté·e à ton compte.' + (ici.recevoir || ici.retenir ? '' : ' Ici, ajoute une vidéo et je te donne quand même mon verdict.'); }
     else {
       const suite = fil.slice(-16).map(x => ({ role: x.de === 'moi' ? 'user' : 'assistant', content: texteDe(x) }));
       while (suite[0].role !== 'user') suite.shift();
       for (let i = suite.length - 1; i > 0; i--) if (suite[i].role === suite[i - 1].role) { suite[i - 1].content += '\n' + suite[i].content; suite.splice(i, 1); }
-      suite[0] = { role: 'user', content: `${ici.savoir}${ici.etat ? '\n\nÉTAT DE TON ATELIER : ' + ici.etat() : ''}\n\n=== Début de la discussion ===\n${suite[0].content}` };
+      suite[0] = { role: 'user', content: `${ici.savoir}${ici.etat ? '\n\nÉTAT DE TON ATELIER : ' + ici.etat() : ''}\n\n${Cahier.contexte()}\n\n=== Début de la discussion ===\n${suite[0].content}` };
       const r = await s(suite, {
         signal: ctl.signal, onText: x => { b.textContent = typo(x.text); $('fil').scrollTop = 1e9; },
         tools: [{ name: 'ouvrir_outil', description: 'Affiche un de tes outils dans l’atelier, à côté de la discussion.',
           inputSchema: { type: 'object', properties: { outil: { type: 'string', enum: ici.outils.map(o => o.id) } }, required: ['outil'] },
-          execute: ({ outil }) => { const o = ici.outils.find(o => o.id === outil); if (!o) throw Error('outil inconnu'); montrer(o.id, true); return `${o.nom} est prêt dans l’onglet « ${o.onglet} ».`; } }, ...(ici.gestes || [])],
+          execute: ({ outil }) => { const o = ici.outils.find(o => o.id === outil); if (!o) throw Error('outil inconnu'); montrer(o.id, true); return `${o.nom} est prêt dans l’onglet « ${o.onglet} ».`; } }, ...(ici.gestes || []), ...Cahier.gestes(moi)],
       });
       t = r.text.trim() || 'Je n’ai pas trouvé de réponse. Reformule ta question ?';
     }
@@ -233,7 +236,7 @@ function preparer(n) {
   if (n === nom) return;
   envoi?.abort(); nom = n; at = ATELIERS[n]; fil = []; vue = 'parler'; $('msg').value = '';
   try { const s = JSON.parse(localStorage.getItem(CLE())); if (Array.isArray(s?.fil)) fil = s.fil.filter(m => m && (typeof m.texte === 'string' || Array.isArray(m.videos))); $('msg').value = s?.brouillon || ''; } catch { /* première visite */ }
-  if (at.etat) Planche.veiller();
+  if (at.etat) Planche.veiller(); Cahier.veiller();
   const ag = AGENTS.find(a => a.nom === n);
   $('atelier').style.setProperty('--c', ag.couleur); $('at-nom').textContent = n; $('at-role').textContent = ag.role;
   $('at-tete').innerHTML = at.tete; $('ajouter').textContent = at.ajouter; $('note').textContent = at.note; $('videos').multiple = !at.recevoir || !!at.plusieurs;

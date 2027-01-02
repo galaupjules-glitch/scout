@@ -49,7 +49,7 @@ const refs = m => { const i = (m.refs || []).filter(r => estId(r?.mediaId) && r.
 
 /* ---------- Ce qu'elle a appris (dans la mémoire, jamais ici) ---------- */
 async function retenir(quoi, texte) { // un refus devient une leçon pour les prochaines planches
-  const m = memoire(); if (!m || !texte?.trim()) return;
+  const m = memoire(); if (!m || !texte?.trim()) return; Cahier.apprendre('erreur', `Refusé sur « ${quoi} » : ${texte}`, 'Marina');
   m.lecons = [...(m.lecons || []), { quoi, texte: texte.trim().slice(0, 400), le: new Date().toISOString().slice(0, 10) }].slice(-40);
   const { id, ...d } = m; await db.collection('memoires').doc(id).set(JSON.parse(JSON.stringify(d))).catch(e => console.warn(e));
 }
@@ -178,6 +178,7 @@ async function rapatrier(url, dire = () => {}) {
 // garde la version finie sur Higgsfield, puis la dépose dans « Validées ».
 const passer = () => faire('J’envoie la vidéo à Zéphyr…', async () => {
   const x = p.film, q = p, dos = memoire().drive?.validees, d = '/home/user/zephyr-' + p.id; if (x?.etat !== 'pret' || x.range) return;
+  if (!x.ok) Cahier.apprendre('marche', `Vidéo validée : « ${q.nom} »${q.vu?.lieu ? `, ${q.vu.lieu}` : ''}${q.photos.some(f => f.corriger) || x.corriger ? ', après correction' : ', du premier coup'}`, 'Marina');
   x.ok = true; await garder();
   const deja = urlSure(x.hd); let u;
   if (!deja) { u = (await hf('media_upload', { files: [{ filename: 'zephyr-1080p.mp4', content_type: 'video/mp4' }] })).payload?.uploads?.[0]; if (!urlSure(u?.upload_url) || !estId(u.media_id) || !urlSure(u.url)) throw { message: 'Higgsfield n’a pas ouvert l’envoi de la vidéo finie. Réessaie.' }; }

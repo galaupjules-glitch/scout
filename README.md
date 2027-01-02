@@ -100,3 +100,8 @@ Les noms et les rôles sont dans la liste `AGENTS`, tout en haut de `ville-agent
 - **Océane** : variantes. Elle fabrique 1 à 30 versions par vidéo avec le moteur de Vexa et les range dans le dossier Drive choisi (`ville-agents/oceane.js`). Le moteur (dossier `vexa/`) vient de la page Vexa et n'est pas copié dans ce dépôt : sans lui, l'atelier le dit et s'arrête.
 - **Hélios**, le chef, dans la grande cabane : il reçoit l'ordre, le confie à l'agent concerné et suit les missions (`ville-agents/helios.js`).
 - **Solal, Coralie** : rôle à définir.
+
+## Le cahier du village et Obsidian (Baie-Soleil)
+
+`ville-agents/cahier.js` est la mémoire commune : ce qui marche, les erreurs à éviter, les méthodes. Tous les agents la lisent et y écrivent. Elle vit dans la base privée de la page (`lecons`).
+Dans l'app Claude du Mac, elle est aussi recopiée dans la note Obsidian `Baie-Soleil/Cahier du village`, par le serveur local `obsidian` que `ville-agents/relier-obsidian.sh` installe. La clé Obsidian reste sur le Mac : ne jamais l'écrire dans ce dépôt ni dans la page.
