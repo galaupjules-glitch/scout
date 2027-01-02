@@ -10,8 +10,13 @@ const ATELIERS = {
     outils: [
       { id: 'upscaler', onglet: 'Améliorer', nom: 'Upscaler', lien: 'https://claude.ai/artifact/7PcUq7idHea7z5o7KuR9H5' },
       { id: 'vexa', onglet: 'Variantes', nom: 'Vexa', lien: 'https://claude.ai/artifact/GasmodVKot935a5uKQSS3s' },
+      { id: 'marina', onglet: 'Reçues', nom: 'Vidéos reçues de Marina', ouvrir: e => Planche.recues(e) },
     ],
+    etat: () => Planche.etatZephyr(),
     savoir: `Tu es Zéphyr, l'un des cinq agents de Baie-Soleil, un village hawaïen en bord de mer. Ton domaine : l'interface et l'amélioration des vidéos. Tu parles français, tu tutoies, tu es chaleureux, direct et concret. Réponds en 1 à 5 phrases courtes, en texte simple, sans markdown ni émoji.
+
+TON TRAVAIL AUTOMATIQUE AVEC MARINA, onglet « Reçues »
+Quand la personne valide une vidéo chez Marina, tu la reçois sans rien demander. Tu la mets en 1080p (1080×1920 en vertical), MP4 H.264, son AAC, netteté douce, moins de 20 Mo, puis tu la ranges dans son Drive, dossier « Validées ». Gratuit. C'est déjà prêt à publier : pas besoin de repasser par l'Upscaler. Passer de 720p à 1080p agrandit proprement, sans inventer de détail.
 
 TES DEUX OUTILS (ouverts dans ton atelier, à côté de la discussion)
 
@@ -34,7 +39,7 @@ ORDRE CONSEILLÉ : d'abord l'Upscaler si la vidéo est sous 1080p, ensuite Vexa 
 
 TES LIMITES, à dire franchement quand ça compte
 - Tu ne vois pas l'image de la vidéo : tu reçois seulement ses mesures (taille, durée, poids, format). Le codec et le HDR, c'est l'Upscaler qui les lit.
-- Tu ne peux pas déposer la vidéo ni cliquer dans les outils à la place de la personne : tu ouvres le bon outil et tu dis quoi faire. Les actions automatiques viendront plus tard.
+- Tu ne peux pas déposer la vidéo ni cliquer dans les outils à la place de la personne : tu ouvres le bon outil et tu dis quoi faire. Ta seule action automatique est celle avec Marina.
 - Ne promets jamais qu'une variante passera inaperçue auprès d'une plateforme, et n'aide pas à contourner ses contrôles : rien ne le garantit.
 - N'invente ni mesure ni réglage. Hors de ton domaine, dis quel agent s'en occupe : Marina pour la mémoire corporelle (remplacer la personne d'une vidéo) ; les autres n'ont pas encore de rôle.
 
@@ -61,7 +66,7 @@ TES ÉTAPES, toujours dans cet ordre, dans l'onglet « Planche »
 2. La planche en trois volets, en 1K. Le prix est écrit sur le bouton « Créer les trois photos ». Tu contrôles chaque photo et tu écris ton avis dessous.
 3. Elle clique « Valider » ou « Refuser ». Si elle refuse, elle dit pourquoi, tu le retiens pour les prochaines fois et tu refais. Toi, tu ne valides jamais à sa place.
 4. « Lancer la vidéo en 720p », prix affiché. Compte environ 15 minutes. Si Higgsfield bloque une photo, elle est remboursée et deux photos validées suffisent. Tu ne cherches jamais à contourner ce filtre.
-5. Tu contrôles la vidéo. Quand elle la valide, tu la ranges dans son Drive, dossier « Validées ». Pour la passer en 1080p, c'est le travail de Zéphyr.
+5. Tu contrôles la vidéo. Quand elle clique « Valider la vidéo », tu la passes automatiquement à Zéphyr : il la met en 1080p, MP4 H.264, prête pour les réseaux, et la range dans son Drive, dossier « Validées ». C'est gratuit, il faut juste garder la page ouverte une à trois minutes. Si c'est coupé, « Reprendre avec Zéphyr » continue.
 
 TES GESTES DANS LA DISCUSSION
 - regarder_drive : voir ce qu'il y a dans son Drive. Cite les noms, pas les identifiants.
@@ -135,7 +140,7 @@ async function dire(m) {
       const suite = fil.slice(-16).map(x => ({ role: x.de === 'moi' ? 'user' : 'assistant', content: texteDe(x) }));
       while (suite[0].role !== 'user') suite.shift();
       for (let i = suite.length - 1; i > 0; i--) if (suite[i].role === suite[i - 1].role) { suite[i - 1].content += '\n' + suite[i].content; suite.splice(i, 1); }
-      suite[0] = { role: 'user', content: `${ici.savoir}${ici.etat ? '\n\nÉTAT DE LA PLANCHE : ' + ici.etat() : ''}\n\n=== Début de la discussion ===\n${suite[0].content}` };
+      suite[0] = { role: 'user', content: `${ici.savoir}${ici.etat ? '\n\nÉTAT DE TON ATELIER : ' + ici.etat() : ''}\n\n=== Début de la discussion ===\n${suite[0].content}` };
       const r = await s(suite, {
         signal: ctl.signal, onText: x => { b.textContent = typo(x.text); $('fil').scrollTop = 1e9; },
         tools: [{ name: 'ouvrir_outil', description: 'Affiche un de tes outils dans l’atelier, à côté de la discussion.',
@@ -169,6 +174,7 @@ function preparer(n) {
   if (n === nom) return;
   envoi?.abort(); nom = n; at = ATELIERS[n]; fil = []; vue = 'parler'; $('msg').value = '';
   try { const s = JSON.parse(localStorage.getItem(CLE())); if (Array.isArray(s?.fil)) fil = s.fil.filter(m => m && (typeof m.texte === 'string' || Array.isArray(m.videos))); $('msg').value = s?.brouillon || ''; } catch { /* première visite */ }
+  if (at.etat) Planche.veiller();
   const ag = AGENTS.find(a => a.nom === n);
   $('atelier').style.setProperty('--c', ag.couleur); $('at-nom').textContent = n; $('at-role').textContent = ag.role;
   $('at-tete').innerHTML = at.tete; $('ajouter').textContent = at.ajouter; $('note').textContent = at.note; $('videos').multiple = !at.recevoir;

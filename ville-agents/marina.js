@@ -92,7 +92,7 @@ async function faire(quoi, f) {
   try { await f(); } catch (e) { console.warn(e); souci = dit(e); }
   occupe = ''; dessiner();
 }
-const etape = t => { occupe = t; const o = racine?.querySelector('.pl-occupe'); if (o) o.textContent = t; else dessiner(); };
+const etape = t => { occupe = t; const o = racine?.querySelector('.pl-occupe'); if (o) { o.textContent = t; dessinerZephyr(); } else dessiner(); };
 const nouvelle = nom => ({ id: crypto.randomUUID(), nom: String(nom).slice(0, 80), memoire: memoire()?.id, creeLe: new Date().toISOString(), photos: [{}, {}, {}], corriger: '' });
 const b64 = b => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = () => ko({ message: 'Je n’arrive pas à lire ce fichier.' }); r.readAsDataURL(b); });
 // Dépose la vidéo dans l'atelier Higgsfield (`source` = commandes qui créent v), choisit trois moments et envoie les images.
@@ -162,22 +162,29 @@ const prendre = x => faire('Je prends la vidéo dans ton Drive…', async () => 
   if (!d) throw { message: 'Le Drive ne m’a pas donné la vidéo. Télécharge-la, puis donne-la-moi avec « Choisir une vidéo ».' };
   await envoyer(image('data:video/mp4;base64,' + d), x.nom);
 });
-// Vidéo validée : copie allégée (le Drive refuse les gros fichiers), ramenée par morceaux, puis déposée dans « Validées »
-const ranger = () => faire('Je prépare la copie pour ton Drive…', async () => {
-  const x = p.film, q = p, dos = memoire().drive?.validees, d = '/home/user/range-' + p.id; if (x?.etat !== 'pret' || x.range) return;
+// Vidéo validée : Marina la passe à Zéphyr. Il la met au format des réseaux (1080p, MP4 H.264), sans crédit,
+// garde la version finie sur Higgsfield, puis la dépose dans « Validées ».
+const passer = () => faire('J’envoie la vidéo à Zéphyr…', async () => {
+  const x = p.film, q = p, dos = memoire().drive?.validees, d = '/home/user/zephyr-' + p.id; if (x?.etat !== 'pret' || x.range) return;
   x.ok = true; await garder();
-  if (!nu(dos)) throw { message: 'Je ne connais pas ton dossier « Validées ».' };
-  if (!(await mcp.listTools().catch(() => null))?.fileArgs) throw { message: 'Je ne peux pas déposer de fichier dans le Drive depuis cette version de Claude. Ouvre la vidéo et enregistre-la.' };
-  const enc = 'ffmpeg -v error -y -i s.mp4 -c:v libx265 -preset medium -b:v ${R}k';
-  await hf('sandbox_exec', { context: contexte, background: true, command: `mkdir -p ${d} && cd ${d} && rm -f fin rate && ( set -e; curl -sf -o s.mp4 '${x.url}'; if [ $(stat -c %s s.mp4) -gt 6600000 ]; then R=$(ffprobe -v error -show_entries format=duration -of csv=p=0 s.mp4 | awk '{r=50000/$1-170; if(r>5200)r=5200; print int(r)}'); ${enc} -x265-params pass=1:log-level=error -an -f null /dev/null; ${enc} -x265-params pass=2:log-level=error -tag:v hvc1 -c:a aac -b:a 160k -movflags +faststart o.mp4; else cp s.mp4 o.mp4; fi; base64 -w0 o.mp4 > o.b64; stat -c %s o.b64 > fin ) || touch rate` });
-  let n = 0; for (let i = 0; i < 90 && !n; i++) { await pause(4000); const r = (await labo(`cd ${d}; cat fin 2>/dev/null || { [ -f rate ] && echo RATE || echo ATTENDS; }`, null, 20)).dit; if (/RATE/.test(r)) break; n = parseInt(r) || 0; }
-  if (!n) throw { message: 'La copie pour le Drive n’a pas abouti. Réessaie, ou ouvre la vidéo et enregistre-la.' };
-  const B = 280000, nb = Math.ceil(n / B), m = []; let suite = 0, fait = 0;
-  const porteur = async () => { while (suite < nb) { const i = suite++; m[i] = (await labo(`cd ${d} && tail -c +${i * B + 1} o.b64 | head -c ${B}`, null, 30)).dit.trim(); if (m[i].length !== Math.min(B, n - i * B)) throw { message: 'La copie est arrivée incomplète. Réessaie.' }; etape(`Je range la vidéo dans ton Drive : ${Math.round(++fait / nb * 100)} %`); } };
-  await Promise.all([porteur(), porteur(), porteur()]);
-  const title = `${memoire().nom} - ${q.nom.replace(/\.\w{2,4}$/, '')} 720p.mp4`, data = image('data:video/mp4;base64,' + m.join(''));
-  const r = await hf('create_file', { title, parentId: dos, contentMimeType: 'video/mp4', disableConversionToGoogleType: true, base64Content: { $file: { data, name: 'video.mp4', type: 'video/mp4' } } }, false, GD);
-  x.range = title; const u = r.payload?.viewUrl; if (urlSure(u)) x.driveUrl = u; await garder(); labo(`rm -rf ${d}`).catch(() => {});
+  const deja = urlSure(x.hd); let u;
+  if (!deja) { u = (await hf('media_upload', { files: [{ filename: 'zephyr-1080p.mp4', content_type: 'video/mp4' }] })).payload?.uploads?.[0]; if (!urlSure(u?.upload_url) || !estId(u.media_id) || !urlSure(u.url)) throw { message: 'Higgsfield n’a pas ouvert l’envoi de la vidéo finie. Réessaie.' }; }
+  etape(deja ? 'Zéphyr reprend la vidéo…' : 'Zéphyr met la vidéo en 1080p pour les réseaux… compte une à deux minutes, garde la page ouverte.');
+  // 12 Mb/s au plus, et moins de 20 Mo pour que le Drive l'accepte
+  const faireHd = `curl -sf -o s.mp4 '${x.url}'; D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 s.mp4); R=$(awk "BEGIN{r=150000/$D-220; if(r>12000)r=12000; print int(r) \\"k\\"}"); ffmpeg -v error -y -i s.mp4 -map 0:v:0 -map 0:a:0? -vf "scale='if(lt(iw,ih),1080,-2)':'if(lt(iw,ih),-2,1080)':flags=lanczos,unsharp=5:5:0.35:5:5:0,setsar=1,format=yuv420p" -c:v libx264 -profile:v high -preset medium -crf 16 -maxrate $R -bufsize $R -color_primaries bt709 -color_trc bt709 -colorspace bt709 -c:a aac -b:a 192k -ar 48000 -movflags +faststart o.mp4; curl -sf -X PUT -H 'Content-Type: video/mp4' --upload-file o.mp4 '${u?.upload_url}'`;
+  await hf('sandbox_exec', { context: contexte, background: true, command: `mkdir -p ${d} && cd ${d} && rm -f fin rate && ( set -e; ${deja ? `curl -sf -o o.mp4 '${x.hd}'` : faireHd}; base64 -w0 o.mp4 > o.b64; M=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 o.mp4); echo "$(stat -c %s o.b64),$M,$(stat -c %s o.mp4)" > f2; mv f2 fin ) || touch rate` });
+  let m = null; for (let i = 0; i < 120 && !m; i++) { await pause(4000); const t = (await labo(`cd ${d}; cat fin 2>/dev/null || { [ -f rate ] && echo RATE || echo ATTENDS; }`, null, 20)).dit; if (/RATE/.test(t)) break; m = t.match(/^(\d+),(\w+),(\d+),(\d+),(\d+)/); }
+  if (!m || m[2] !== 'h264' || Math.min(+m[3], +m[4]) !== 1080) throw { message: 'Zéphyr n’a pas réussi la version 1080p. Réessaie : ta vidéo 720p est intacte.' };
+  if (!deja) { await hf('media_confirm', { type: 'video', media_id: u.media_id }); x.hd = u.url; }
+  x.mesure = `${m[3]}×${m[4]}, MP4 H.264, ${(Math.round(m[5] / 1e5) / 10).toLocaleString('fr-FR')} Mo`; x.fini = new Date().toISOString(); await garder(); dessiner();
+  if (!nu(dos)) throw { message: 'La vidéo 1080p est prête, mais je ne connais pas ton dossier « Validées ».' };
+  if (!(await mcp.listTools().catch(() => null))?.fileArgs) throw { message: 'La vidéo 1080p est prête, mais cette version de Claude ne peut pas la déposer dans le Drive. Ouvre-la et enregistre-la.' };
+  const n = +m[1], B = 280000, nb = Math.ceil(n / B), l = []; let suite = 0, fait = 0;
+  const porteur = async () => { while (suite < nb) { const i = suite++; l[i] = (await labo(`cd ${d} && tail -c +${i * B + 1} o.b64 | head -c ${B}`, null, 30)).dit.trim(); if (l[i].length !== Math.min(B, n - i * B)) throw { message: 'La copie vers le Drive est arrivée incomplète. Réessaie.' }; etape(`Zéphyr range la vidéo 1080p dans ton Drive : ${Math.round(++fait / nb * 100)} %`); } };
+  await Promise.all([porteur(), porteur(), porteur(), porteur()]);
+  const title = `${memoire().nom} - ${q.nom.replace(/\.\w{2,4}$/, '')} 1080p.mp4`, data = image('data:video/mp4;base64,' + l.join(''));
+  const c = await hf('create_file', { title, parentId: dos, contentMimeType: 'video/mp4', disableConversionToGoogleType: true, base64Content: { $file: { data, name: 'video.mp4', type: 'video/mp4' } } }, false, GD);
+  x.range = title; const v = c.payload?.viewUrl; if (urlSure(v)) x.driveUrl = v; await garder(); labo(`rm -rf ${d}`).catch(() => {});
 });
 const voirEnvois = () => faire('Je regarde tes vidéos Higgsfield…', async () => {
   const r = await hf('show_medias', { type: 'video', size: 12 }), o = r.payload?.items;
@@ -220,7 +227,7 @@ async function montrerFilm() {
 /* ---------- 2. Les trois photos, 3. la vidéo ---------- */
 async function lancer(cible, outil, params) { // une génération payante : un clic, un seul envoi
   if (['envoi', 'encours'].includes(cible.etat)) return;
-  cible.etat = 'envoi'; cible.ok = false; for (const k of ['url', 'tache', 'avis', 'bien', 'ecartee', 'range', 'driveUrl']) delete cible[k]; cible.souci = ''; await garder(); dessiner();
+  cible.etat = 'envoi'; cible.ok = false; for (const k of ['url', 'tache', 'avis', 'bien', 'ecartee', 'range', 'driveUrl', 'hd', 'mesure', 'fini']) delete cible[k]; cible.souci = ''; await garder(); dessiner();
   try {
     const r = await hf(outil, { params: { ...params, use_unlim: false }, context: contexte }, false), t = idTache(r);
     if (t) { cible.tache = t; cible.etat = 'encours'; } else { cible.etat = 'erreur'; cible.souci = 'Pas de suivi reçu. Vérifie dans Higgsfield avant de relancer.'; }
@@ -272,8 +279,25 @@ function motif(r, cible, titre, prixTxt, refaire) {
   const a = el('div', 'actions'); a.append(bouton(`Refaire · ${prixTxt}`, () => { refus = null; retenir(p.nom + (cible === p.film ? ' (vidéo)' : ' (photo)'), cible.corriger); refaire(); }, 'fort'), bouton('Annuler', () => { refus = null; dessiner(); })); r.append(l, a);
 }
 const fige = () => ['envoi', 'encours'].includes(p?.film?.etat);
+// La vidéo finie, chez Marina comme chez Zéphyr
+function finie(r, a, x) {
+  if (x.driveUrl) { const g = lien(x.driveUrl, 'Voir dans le Drive'); g.className = 'fort'; a.append(g); }
+  const f = lien(x.hd || x.url, 'Ouvrir la vidéo 1080p'); f.className = x.driveUrl ? 'bord' : 'fort'; a.append(f);
+  r.append(el('p', 'petit', `Zéphyr a terminé : ${x.mesure || '1080p'}. Rangée dans « Validées » : ${x.range}.`));
+}
+let chezZephyr = null;
+function dessinerZephyr() {
+  if (!chezZephyr) return;
+  const r = el('div', 'planche'), l = liste.filter(x => x.film?.ok); r.append(el('h3', '', 'Reçues de Marina'), el('p', '', 'Quand tu valides une vidéo chez Marina, elle m’arrive toute seule. Je la mets en 1080p, MP4 H.264, le format des réseaux, puis je la range dans ton Drive.'));
+  if (occupe && p?.film?.ok && !p.film.range) { const o = el('p', 'pl-occupe', occupe); o.setAttribute('role', 'status'); r.append(o); }
+  if (mcp === undefined) r.append(el('p', '', 'Je regarde…'));
+  else if (!mcp || !db) r.append(el('p', '', 'Ce passage marche sur claude.ai, connecté à ton compte et à Higgsfield.'));
+  else if (!l.length) r.append(el('p', '', 'Rien pour le moment.'));
+  for (const x of l) { const a = el('div', 'actions'); r.append(el('h4', '', x.nom)); if (x.film.range) { r.append(a); finie(r, a, x.film); } else r.append(el('p', 'petit', x === p && occupe ? 'En cours.' : 'À terminer : ouvre sa planche chez Marina et touche « Reprendre avec Zéphyr ».')); }
+  chezZephyr.replaceChildren(r);
+}
 function dessiner() {
-  if (!racine) return;
+  dessinerZephyr(); if (!racine) return;
   const foyer = document.activeElement?.id === 'pl-corriger' && document.activeElement, r = el('div', 'planche');
   if (mcp === undefined) r.append(el('p', '', 'J’ouvre mon atelier…'));
   else if (!mcp || !db) r.append(el('h3', '', 'La planche en trois volets'), el('p', '', 'Mon atelier marche sur claude.ai, connecté à ton compte et à Higgsfield.'));
@@ -303,7 +327,7 @@ function accueil(r) {
   } else if (envois) { r.append(el('h4', '', envois.length ? 'Tes dernières vidéos' : 'Aucune vidéo trouvée sur Higgsfield')); const l = el('div', 'rangs'); for (const v of envois) { const d = new Date(v.t * 1000); l.append(bouton(`${v.nom}${isNaN(d) ? '' : ' · ' + d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`, () => reprendre(v))); } r.append(l); }
   if (liste.length) { r.append(el('h4', '', 'Tes planches')); const l = el('div', 'rangs'); for (const x of liste.slice(0, 12)) l.append(bouton(`${x.nom} · ${etatDe(x)}`, () => ouvrir(x))); r.append(l); }
 }
-const etatDe = x => x.film?.range ? 'rangée dans le Drive' : x.film?.etat === 'pret' ? 'vidéo à valider' : x.film?.etat === 'encours' ? 'vidéo en cours' : x.film?.etat === 'erreur' ? 'vidéo à relancer' : x.photos.filter(f => f.ok).length >= 2 && x.photos.every(f => f.ok || f.ecartee) ? 'prête à lancer' : x.photos.some(f => f.tache) ? 'photos à valider' : 'photos à créer';
+const etatDe = x => x.film?.range ? 'prête à publier en 1080p' : x.film?.ok ? 'chez Zéphyr, à terminer' : x.film?.etat === 'pret' ? 'vidéo à valider' : x.film?.etat === 'encours' ? 'vidéo en cours' : x.film?.etat === 'erreur' ? 'vidéo à relancer' : x.photos.filter(f => f.ok).length >= 2 && x.photos.every(f => f.ok || f.ecartee) ? 'prête à lancer' : x.photos.some(f => f.tache) ? 'photos à valider' : 'photos à créer';
 function planche(r) {
   const t = el('div', 'pl-tete'); t.append(el('h3', '', p.nom), bouton('Autre vidéo', () => { p = null; suivi++; souci = ''; dessiner(); })); r.append(t);
   if (!memoire()) { r.append(el('p', 'pl-souci', 'La mémoire de cette planche n’existe plus.')); return; }
@@ -324,9 +348,12 @@ function planche(r) {
   } else if (p.film.etat === 'pret') {
     const x = p.film, h = [el('h4', '', 'Ta vidéo est prête')]; if (vues.film) { const m = el('img', 'bande'); m.src = vues.film; m.alt = 'Huit moments de la vidéo terminée'; h.push(m); }
     if (x.avis) h.push(el('p', 'avis', x.avis)); h.forEach(e => r.insertBefore(e, a));
-    const f = lien(x.url, 'Regarder la vidéo'); f.className = x.range ? 'fort' : 'bord'; a.append(f);
-    if (x.range) { if (x.driveUrl) { const g = lien(x.driveUrl, 'Voir dans le Drive'); g.className = 'bord'; a.append(g); } r.append(el('p', 'petit', `Rangée dans « Validées » : ${x.range}. C’est une copie allégée : pour publier en qualité d’origine, prends « Regarder la vidéo ».`)); }
-    else { a.prepend(bouton(x.ok ? 'Ranger dans mon Drive' : 'Valider et ranger dans mon Drive', ranger, 'fort')); if (toutes) { a.append(bouton('Refuser', () => { refus = 'film'; dessiner(); racine.querySelector('#pl-corriger')?.focus(); })); chiffrer('film', 'estimate_video_cost', film()); } }
+    if (x.range) { finie(r, a, x); }
+    else {
+      a.append(bouton(x.ok ? 'Reprendre avec Zéphyr' : 'Valider la vidéo', passer, 'fort')); const f = lien(x.hd || x.url, x.hd ? 'Ouvrir la vidéo 1080p' : 'Regarder la vidéo'); f.className = 'bord'; a.append(f);
+      if (toutes && !x.ok) { a.append(bouton('Refuser', () => { refus = 'film'; dessiner(); racine.querySelector('#pl-corriger')?.focus(); })); chiffrer('film', 'estimate_video_cost', film()); }
+      r.append(el('p', 'petit', 'Dès que tu la valides, Zéphyr la met en 1080p pour les réseaux et la range dans ton Drive. C’est gratuit.'));
+    }
     if (refus === 'film' && toutes) motif(r, x, 'La vidéo : qu’est-ce qui ne va pas ?', prixFr(kf), filmer);
   }
   else { const s = el('p', 'pl-occupe', 'Ta vidéo se prépare en 720p, compte quelques minutes. Tu peux fermer la page : je la retrouverai.'); s.setAttribute('role', 'status'); r.insertBefore(s, a); }
@@ -343,6 +370,8 @@ async function demarrer() {
 let pret;
 return {
   ouvrir: e => { racine = e; dessiner(); return pret ||= demarrer(); },
+  recues: e => { chezZephyr = e; dessiner(); return pret ||= demarrer(); }, veiller: () => pret ||= demarrer(),
+  etatZephyr: () => { const l = liste.filter(x => x.film?.ok).slice(0, 8); return !mcp || !db ? 'atelier non connecté' : l.length ? 'vidéos reçues de Marina :\n' + l.map(x => `- ${x.nom} : ${x.film.range ? `${x.film.mesure || '1080p'}, rangée dans « Validées »` : x === p && occupe ? occupe : 'à terminer'}`).join('\n') : 'aucune vidéo reçue de Marina pour le moment'; },
   recevoir: async f => { await pret; if (!mcp || !db || occupe) return; if (p) { p = null; suivi++; } recevoir(f); },
   // ce que Marina sait en discutant : ses règles, tes refus, ses travaux, son Drive
   etat: () => { const m = memoire(); return (!mcp || !db ? 'atelier non connecté' : occupe || (p ? `planche « ${p.nom} » : ${etatDe(p)}, ${bonnes().length} photo(s) validée(s)${p.photos.filter(f => f.avis).map(f => ` ; ton avis sur une photo : ${f.avis}`).join('')}` : 'aucune planche ouverte') + (souci ? `. Problème affiché : ${souci}` : ''))
