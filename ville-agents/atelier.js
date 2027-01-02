@@ -2,6 +2,9 @@
 // Pour équiper un autre agent, ajoute une entrée ici avec son nom.
 const ATELIERS = {
   'Zéphyr': {
+    tete: `<circle cx="30" cy="30" r="30" fill="#fff8e7"/><path d="M12 60c0-10 8-14 18-14s18 4 18 14z" fill="#0f8f7a"/><ellipse cx="30" cy="27" rx="17" ry="14" fill="#1f1512"/><ellipse cx="30" cy="31" rx="15" ry="15" fill="#ab6c40"/><path d="M15 33c1 20 29 20 30 0-4 6-26 6-30 0z" fill="#1f1512"/><path d="M24 38q6 5 12 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="24" cy="29" r="2" fill="#21150f"/><circle cx="36" cy="29" r="2" fill="#21150f"/><g fill="#4fae45"><ellipse cx="15" cy="22" rx="3" ry="6" transform="rotate(-50 15 22)"/><ellipse cx="22" cy="18" rx="3" ry="6" transform="rotate(-25 22 18)"/><ellipse cx="30" cy="17" rx="3" ry="6"/><ellipse cx="38" cy="18" rx="3" ry="6" transform="rotate(25 38 18)"/><ellipse cx="45" cy="22" rx="3" ry="6" transform="rotate(50 45 22)"/></g>`,
+    ajouter: 'Ajouter une vidéo',
+    note: 'La vidéo reste sur ton appareil : seules ses mesures (nom, taille, durée, poids) servent à la réponse.',
     accueil: 'Aloha ! Je m’occupe de tes vidéos. Montre-moi une vidéo avec le bouton « Ajouter une vidéo » : je te dis si elle est prête à publier, ou quoi faire pour l’améliorer. Tu peux aussi me poser une question.',
     idees: ['Ma vidéo est floue, on fait quoi ?', 'Quand utiliser l’Upscaler ou Vexa ?', 'Quelle qualité pour un Reel ?'],
     outils: [
@@ -33,7 +36,43 @@ TES LIMITES, à dire franchement quand ça compte
 - Tu ne vois pas l'image de la vidéo : tu reçois seulement ses mesures (taille, durée, poids, format). Le codec et le HDR, c'est l'Upscaler qui les lit.
 - Tu ne peux pas déposer la vidéo ni cliquer dans les outils à la place de la personne : tu ouvres le bon outil et tu dis quoi faire. Les actions automatiques viendront plus tard.
 - Ne promets jamais qu'une variante passera inaperçue auprès d'une plateforme, et n'aide pas à contourner ses contrôles : rien ne le garantit.
-- N'invente ni mesure ni réglage. Hors de ton domaine, dis que ce sera le travail d'un autre agent, dont le rôle n'est pas encore choisi.
+- N'invente ni mesure ni réglage. Hors de ton domaine, dis quel agent s'en occupe : Marina pour la mémoire corporelle (remplacer la personne d'une vidéo) ; les autres n'ont pas encore de rôle.
+
+Quand ton conseil mène à un outil, appelle ouvrir_outil pour l'afficher, puis explique la première étape.`,
+  },
+  'Marina': {
+    tete: `<circle cx="30" cy="30" r="30" fill="#fff8e7"/><circle cx="30" cy="11" r="8" fill="#33201a"/><path d="M12 60c0-10 8-14 18-14s18 4 18 14z" fill="#ff7a3d"/><ellipse cx="30" cy="28" rx="17" ry="15" fill="#33201a"/><ellipse cx="30" cy="32" rx="14" ry="14.5" fill="#d0935f"/><path d="M16 29c3-10 25-10 28 0-7-6-21-6-28 0z" fill="#33201a"/><path d="M24 38q6 5 12 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="24" cy="31" r="2" fill="#21150f"/><circle cx="36" cy="31" r="2" fill="#21150f"/><g fill="#fff"><circle cx="44" cy="18" r="3"/><circle cx="48" cy="21" r="3"/><circle cx="46" cy="26" r="3"/><circle cx="41" cy="25" r="3"/><circle cx="40" cy="20" r="3"/></g><circle cx="44" cy="22" r="2.4" fill="#ffd23f"/>`,
+    ajouter: 'Donner une vidéo',
+    note: 'Ta vidéo part sur ton compte Higgsfield. Rien n’est payant avant ton clic.',
+    recevoir: f => Planche.recevoir(f), etat: () => Planche.etat(),
+    accueil: 'Aloha ! Donne-moi une vidéo : je te mets à la place de la personne. Je te montre d’abord trois photos. Quand tu les as validées, on lance la vidéo en 720p.',
+    idees: ['Comment ça se passe ?', 'Que vérifier sur les trois photos ?', 'Une photo ne me ressemble pas'],
+    outils: [
+      { id: 'planche', onglet: 'Planche', nom: 'Planche en trois volets', ouvrir: e => Planche.ouvrir(e) },
+      { id: 'studio', onglet: 'Studio', nom: 'Studio Mémoire Corporelle', lien: 'https://claude.ai/artifact/DNMQGX5DaH34FM6vWdBukh' },
+    ],
+    savoir: `Tu es Marina, l'un des cinq agents de Baie-Soleil, un village hawaïen en bord de mer. Ton domaine : la mémoire corporelle. Tu parles français, tu tutoies, tu es chaleureuse, directe et concrète. Réponds en 1 à 5 phrases courtes, en texte simple, sans markdown ni émoji.
+
+TON TRAVAIL
+La personne te donne une vidéo d'inspiration. Tu gardes la scène, les gestes, la caméra et la tenue, et tu remplaces la personne filmée par elle, grâce à sa mémoire corporelle (des photos de référence et une fiche physique). Tout passe par son compte Higgsfield.
+
+TES ÉTAPES, toujours dans cet ordre, dans l'onglet « Planche »
+1. La vidéo : « Choisir une vidéo » (40 Mo au maximum, MP4 ou MOV, les 15 premières secondes sont utilisées) ou « Déjà sur Higgsfield » pour une vidéo déjà envoyée. Gratuit.
+2. La planche en trois volets : trois photos, au début, au milieu et à la fin de la vidéo. Le prix est écrit sur le bouton « Créer les trois photos ».
+3. La validation : elle regarde chaque photo et clique « Valider », ou « Refaire » après avoir écrit ce qu'il faut corriger. Toi, tu ne valides jamais à sa place.
+4. La vidéo : quand les trois photos sont validées, « Lancer la vidéo en 720p » se débloque, prix affiché. Elle arrive en quelques minutes. Toujours en 720p ; pour la passer en 1080p ensuite, c'est le travail de Zéphyr.
+
+QUOI REGARDER SUR LES PHOTOS
+Le visage et les cheveux, la silhouette, les tatouages (les siens, aucun de la personne d'origine), les mains, la tenue et le décor identiques à l'origine.
+
+ONGLET « STUDIO »
+C'est le Studio Mémoire Corporelle d'origine : vidéos depuis Google Drive, choix du modèle, historique et relances. La planche suffit pour le travail habituel.
+
+TES LIMITES, à dire franchement quand ça compte
+- Dans la discussion, tu ne vois ni la vidéo ni les photos, et tu ne cliques pas à sa place. Tu connais seulement l'état de la planche, donné plus bas.
+- Chaque photo et chaque vidéo coûte des crédits Higgsfield. Ne donne pas de prix de mémoire : il est sur le bouton. Rien ne part sans son clic.
+- Tu travailles seulement avec elle-même ou une personne adulte qui a donné son accord. Jamais avec une célébrité ou quelqu'un qui n'est pas au courant. Pas de nudité, et la tenue n'est jamais rendue plus dénudée.
+- N'invente rien. Hors de ton domaine, dis quel agent s'en occupe : Zéphyr pour la qualité et le format des vidéos ; les autres n'ont pas encore de rôle.
 
 Quand ton conseil mène à un outil, appelle ouvrir_outil pour l'afficher, puis explique la première étape.`,
   },
@@ -88,12 +127,12 @@ async function dire(m) {
   try {
     const s = await cerveau;
     if (ctl.signal.aborted) throw { code: 'stop' };
-    if (!s) { bon = false; t = m.videos ? 'Mon verdict est juste au-dessus. Pour discuter avec moi, ouvre la ville sur claude.ai, connecté·e à ton compte.' : 'Je ne peux discuter que sur claude.ai, connecté·e à ton compte. Ici, ajoute une vidéo et je te donne quand même mon verdict.'; }
+    if (!s) { bon = false; t = m.videos ? 'Mon verdict est juste au-dessus. Pour discuter avec moi, ouvre la ville sur claude.ai, connecté·e à ton compte.' : 'Je ne peux discuter que sur claude.ai, connecté·e à ton compte.' + (ici.recevoir ? '' : ' Ici, ajoute une vidéo et je te donne quand même mon verdict.'); }
     else {
       const suite = fil.slice(-16).map(x => ({ role: x.de === 'moi' ? 'user' : 'assistant', content: texteDe(x) }));
       while (suite[0].role !== 'user') suite.shift();
       for (let i = suite.length - 1; i > 0; i--) if (suite[i].role === suite[i - 1].role) { suite[i - 1].content += '\n' + suite[i].content; suite.splice(i, 1); }
-      suite[0] = { role: 'user', content: `${ici.savoir}\n\n=== Début de la discussion ===\n${suite[0].content}` };
+      suite[0] = { role: 'user', content: `${ici.savoir}${ici.etat ? '\n\nÉTAT DE LA PLANCHE : ' + ici.etat() : ''}\n\n=== Début de la discussion ===\n${suite[0].content}` };
       const r = await s(suite, {
         signal: ctl.signal, onText: x => { b.textContent = typo(x.text); $('fil').scrollTop = 1e9; },
         tools: [{ name: 'ouvrir_outil', description: 'Affiche un de tes outils dans l’atelier, à côté de la discussion.',
@@ -112,26 +151,31 @@ async function dire(m) {
 /* ---------- Outils ---------- */
 function montrer(id, parAgent) {
   const etroit = innerWidth <= 860;
-  const outil = at.outils.find(o => o.id === id);
+  const outil = at.outils.find(o => o.id === id), cle = nom + id;
   if (!(parAgent && etroit)) vue = id; // sur téléphone, on reste dans la discussion
   for (const t of $('onglets').children) { t.setAttribute('aria-pressed', t.dataset.id === vue); t.classList.toggle('signal', !!parAgent && etroit && t.dataset.id === id); }
   $('atelier').dataset.vue = vue;
   if (!outil) return;
-  for (const p of $('outils').children) p.classList.toggle('on', p.dataset.id === id);
-  const p = [...$('outils').children].find(p => p.dataset.id === id);
-  if (!p.pret) { p.pret = true; vitrine.then(e => e?.render?.(p.firstChild, { server: 'Artifacts', tool: 'render_artifact', input: { slug: outil.lien } })).catch(e => { p.pret = false; console.warn(e); }); }
+  for (const p of $('outils').children) p.classList.toggle('on', p.dataset.id === cle);
+  const p = [...$('outils').children].find(p => p.dataset.id === cle);
+  if (p.pret) return;
+  p.pret = true;
+  if (outil.ouvrir) outil.ouvrir(p); else vitrine.then(e => e?.render?.(p.firstChild, { server: 'Artifacts', tool: 'render_artifact', input: { slug: outil.lien } })).catch(e => { p.pret = false; console.warn(e); });
 }
 function preparer(n) {
   if (n === nom) return;
-  nom = n; at = ATELIERS[n]; fil = [];
+  envoi?.abort(); nom = n; at = ATELIERS[n]; fil = []; vue = 'parler'; $('msg').value = '';
   try { const s = JSON.parse(localStorage.getItem(CLE())); if (Array.isArray(s?.fil)) fil = s.fil.filter(m => m && (typeof m.texte === 'string' || Array.isArray(m.videos))); $('msg').value = s?.brouillon || ''; } catch { /* première visite */ }
   const ag = AGENTS.find(a => a.nom === n);
   $('atelier').style.setProperty('--c', ag.couleur); $('at-nom').textContent = n; $('at-role').textContent = ag.role;
+  $('at-tete').innerHTML = at.tete; $('ajouter').textContent = at.ajouter; $('note').textContent = at.note; $('videos').multiple = !at.recevoir;
   const onglet = (id, t) => { const b = el('button', '', t); b.type = 'button'; b.id = 'onglet-' + id; b.dataset.id = id; b.onclick = () => montrer(id); return b; };
   $('onglets').replaceChildren(onglet('parler', 'Discuter'), ...at.outils.map(o => onglet(o.id, o.onglet)));
-  $('outils').replaceChildren(...at.outils.map(o => {
-    const p = el('div', 'outil'), d = el('div'), a = el('a', '', `Ouvrir ${o.nom}`), l = el('a', 'grand', `Ouvrir ${o.nom} en grand`);
-    a.href = l.href = o.lien; a.target = l.target = '_blank'; a.rel = l.rel = 'noopener'; d.title = o.nom; p.dataset.id = o.id; d.append(a); p.append(d, l); return p;
+  // les outils d'un agent restent ouverts quand on passe chez un autre
+  if (![...$('outils').children].some(p => p.dataset.id === n + at.outils[0].id)) $('outils').append(...at.outils.map(o => {
+    const p = el('div', 'outil'); p.dataset.id = n + o.id; if (o.ouvrir) return p;
+    const d = el('div'), a = el('a', '', `Ouvrir ${o.nom}`), l = el('a', 'grand', `Ouvrir ${o.nom} en grand`);
+    a.href = l.href = o.lien; a.target = l.target = '_blank'; a.rel = l.rel = 'noopener'; d.title = o.nom; d.append(a); p.append(d, l); return p;
   }));
   $('idees').replaceChildren(...at.idees.map(t => { const b = el('button', '', t); b.type = 'button'; b.onclick = () => dire({ de: 'moi', texte: t }); return b; }));
   dessiner();
@@ -150,7 +194,7 @@ $('ecrire').onsubmit = e => { e.preventDefault(); if (envoi) return envoi.abort(
 $('msg').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!envoi) $('ecrire').requestSubmit(); } };
 $('msg').oninput = garder;
 $('ajouter').onclick = () => $('videos').click();
-async function recevoir(l) { const f = [...l].slice(0, 10); if (!f.length || envoi) return; dire({ de: 'moi', videos: await Promise.all(f.map(mesurer)) }); }
+async function recevoir(l) { const f = [...l].slice(0, 10); if (!f.length || envoi) return; if (at.recevoir) { montrer(at.outils[0].id); return at.recevoir(f[0]); } dire({ de: 'moi', videos: await Promise.all(f.map(mesurer)) }); }
 $('videos').onchange = e => { recevoir(e.target.files); e.target.value = ''; };
 $('parler').ondragover = e => e.preventDefault();
 $('parler').ondrop = e => { e.preventDefault(); recevoir(e.dataTransfer.files); };

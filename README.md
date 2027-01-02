@@ -96,4 +96,5 @@ Village 3D de bord de mer avec cinq cabanes hawaïennes, un agent (un habitant d
 
 Les noms et les rôles sont dans la liste `AGENTS`, tout en haut de `ville-agents/ville.js`. 
 - **Zéphyr** : interface et amélioration des vidéos. Son atelier réunit une discussion avec Claude, l'Upscaler et Vexa (la discussion et les outils intégrés marchent sur claude.ai ; en local, il donne seulement son verdict sur une vidéo). Son savoir et ses outils sont dans `ville-agents/atelier.js`.
-- **Solal, Coralie, Océane, Marina** : rôle à définir.
+- **Marina** : mémoire corporelle. Elle reçoit une vidéo, prépare une planche de trois photos où la personne est remplacée par toi, attend ta validation, puis lance la vidéo en 720p sur Higgsfield (`ville-agents/marina.js`, sur claude.ai seulement). Les mémoires restent dans la base privée de la page, pas dans ce dépôt.
+- **Solal, Coralie, Océane** : rôle à définir.

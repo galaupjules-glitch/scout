@@ -7,7 +7,7 @@ const AGENTS = [
     perso: { peau: '#d69d6e', cheveux: '#3a241b', coupe: 'long', tenue: 'pareo', coiffe: 'fleur', lei: ['#ffffff', '#ffd84a'] } },
   { nom: 'Océane', cabane: 'Cabane Lagon', role: '', couleur: '#3f9fe8', x: -11, z: -11, style: 'lagon',
     perso: { peau: '#bd7c50', cheveux: '#241713', coupe: 'long', tenue: 'pareo', coiffe: 'couronne', lei: ['#ffffff', '#ff8fb0'] } },
-  { nom: 'Marina', cabane: 'Cabane du Port', role: '', couleur: '#ff7a3d', x: 9.8, z: -9.8, style: 'port',
+  { nom: 'Marina', cabane: 'Cabane du Port', role: 'Mémoire corporelle', couleur: '#ff7a3d', x: 9.8, z: -9.8, style: 'port',
     perso: { peau: '#d0935f', cheveux: '#33201a', coupe: 'chignon', tenue: 'pareo', coiffe: 'tiare', lei: ['#ffd84a', '#ffffff'] } },
   { nom: 'Zéphyr', cabane: 'Cabane des Alizés', role: 'Interface et amélioration des vidéos', couleur: '#25bfa3', x: 9.5, z: -22.5, style: 'alizes',
     perso: { peau: '#ab6c40', cheveux: '#1f1512', coupe: 'court', barbe: true, tenue: 'chemise', coiffe: 'feuilles', lei: ['#4a2a18', '#7a4a22'] } },

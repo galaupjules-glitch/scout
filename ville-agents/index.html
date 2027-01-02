@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Baie-Soleil</title>
-<meta name="claude:search" content="Ville 3D isométrique en bord de mer, sur une île ensoleillée. Cinq cabanes hawaïennes en chaume abritent chacune un agent IA représenté par un habitant en chemise à fleurs ou en paréo. On tourne autour de l'île, on zoome, on touche une cabane pour voir son agent, on entre dans l'atelier de Zéphyr pour parler vidéo et utiliser ses outils, et on réunit l'équipe. Isometric Hawaiian beach village, tiki huts, AI agents town.">
+<meta name="claude:search" content="Ville 3D isométrique en bord de mer, sur une île ensoleillée. Cinq cabanes hawaïennes en chaume abritent chacune un agent IA représenté par un habitant en chemise à fleurs ou en paréo. On tourne autour de l'île, on zoome, on touche une cabane pour voir son agent, on entre dans l'atelier de Zéphyr pour améliorer une vidéo ou dans celui de Marina pour valider une planche de trois photos avant de lancer une vidéo, et on réunit l'équipe. Isometric Hawaiian beach village, tiki huts, AI agents town.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&family=Shrikhand&display=swap">
 <style>
@@ -61,6 +61,18 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 
 #outils{position:relative;min-height:0}
 .outil{position:absolute;inset:0;overflow:auto;padding:16px;visibility:hidden}.outil.on{visibility:inherit}
 .outil a{color:var(--ink);font-weight:600}.grand{display:inline-block;padding:12px 0}
+#at-tete{background:none}
+.planche{max-width:900px;margin:auto}.planche h3{font:400 28px/1.1 Shrikhand,Georgia,serif;margin:0 0 6px;overflow-wrap:anywhere}.planche h4{margin:22px 0 8px;font-size:17px}.planche p{margin:0 0 10px}.planche .petit{font-size:14px}
+.planche button,.planche a.fort{background:#fff;padding:8px 18px;box-shadow:inset 0 0 0 2px var(--c)}.planche .fort{background:var(--c)!important;border-radius:99px;min-height:48px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.rangs{display:grid;gap:8px}.rangs button{text-align:left;border-radius:14px;overflow-wrap:anywhere}
+.pl-tete{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;margin-bottom:10px}.pl-tete button{flex:none}
+.pl-occupe,.pl-souci{padding:12px 16px;border-radius:14px;background:#ffe2c9;font-weight:600}.pl-souci{background:#ffe9a8}
+.source{display:block;max-width:100%;max-height:150px;border-radius:12px;margin-bottom:4px}
+.volets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0 14px}.volet{margin:0}.volet figcaption{font-weight:600;margin-top:6px}
+.cadre{aspect-ratio:9/16;border-radius:16px;background:#f6e5bf;display:grid;place-items:center;text-align:center;overflow:hidden;padding:0}.cadre span{padding:10px;font-size:15px;overflow-wrap:anywhere}.cadre img{width:100%;height:100%;object-fit:contain}
+.ok .cadre{outline:4px solid #1f8f5f}.planche .valider[aria-pressed=true]{background:#1f7a52;color:#fff;box-shadow:none}
+.planche label{display:block;font-weight:600}.planche textarea,.planche select{display:block;width:100%;font:inherit;color:inherit;border:2px solid #d9c794;border-radius:14px;padding:10px 12px;background:#fff;margin:4px 0 10px}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:#fff;font-weight:600;padding:24px;text-align:center;pointer-events:none}
 #load[hidden]{display:none}
 @media(max-width:860px){
@@ -69,6 +81,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 
  #parler,#outils{grid-area:2/1}#parler{border:0}
  [data-vue=parler] #outils,#atelier:not([data-vue=parler]) #parler{visibility:hidden}
  .outil{padding:10px}
+ .volets{gap:8px}.volet .actions{display:grid}.volet button{padding:6px 4px;font-size:14px}.volet a{font-size:13px;text-align:center;padding:6px 0}
 }
 @media(max-width:640px){
  header{left:16px;top:14px}
@@ -90,7 +103,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 
 <div id="bar"><button id="home" hidden>Voir toute la ville</button><button id="meet" aria-pressed="false">Réunir l’équipe</button></div>
 <section id="atelier" aria-labelledby="at-nom" data-vue="parler" inert>
   <div>
-    <svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="30" fill="#fff8e7"/><path d="M12 60c0-10 8-14 18-14s18 4 18 14z" fill="#0f8f7a"/><ellipse cx="30" cy="27" rx="17" ry="14" fill="#1f1512"/><ellipse cx="30" cy="31" rx="15" ry="15" fill="#ab6c40"/><path d="M15 33c1 20 29 20 30 0-4 6-26 6-30 0z" fill="#1f1512"/><path d="M24 38q6 5 12 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="24" cy="29" r="2" fill="#21150f"/><circle cx="36" cy="29" r="2" fill="#21150f"/><g fill="#4fae45"><ellipse cx="15" cy="22" rx="3" ry="6" transform="rotate(-50 15 22)"/><ellipse cx="22" cy="18" rx="3" ry="6" transform="rotate(-25 22 18)"/><ellipse cx="30" cy="17" rx="3" ry="6"/><ellipse cx="38" cy="18" rx="3" ry="6" transform="rotate(25 38 18)"/><ellipse cx="45" cy="22" rx="3" ry="6" transform="rotate(50 45 22)"/></g></svg>
+    <svg id="at-tete" viewBox="0 0 60 60" aria-hidden="true"></svg>
     <div id="at-qui"><h2 id="at-nom"></h2><p id="at-role"></p></div>
     <div id="onglets" role="group" aria-label="Outils de l’atelier"></div>
     <button id="at-fermer" type="button">Retour<span> au village</span></button>
@@ -102,7 +115,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 
       <textarea id="msg" rows="2" maxlength="4000" placeholder="Écris ton message" aria-label="Ton message"></textarea>
       <button id="ajouter" type="button">Ajouter une vidéo</button><button id="envoyer">Envoyer</button>
       <input id="videos" type="file" accept="video/*,.mov,.m4v,.mkv,.avi,.webm" multiple hidden>
-      <small>La vidéo reste sur ton appareil : seules ses mesures (nom, taille, durée, poids) servent à la réponse.</small>
+      <small id="note"></small>
       <button id="effacer" type="button" hidden>Effacer la discussion</button>
     </form>
   </div>
@@ -111,6 +124,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 
 <script src="three.min.js"></script>
 <script src="OrbitControls.js"></script>
 <script src="ville.js"></script>
+<script src="marina.js"></script>
 <script src="atelier.js"></script>
 </body>
 </html>
