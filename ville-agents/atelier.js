@@ -6,21 +6,20 @@ const ATELIERS = {
     ajouter: 'Ajouter une vidéo',
     note: 'La vidéo reste sur ton appareil : seules ses mesures (nom, taille, durée, poids) servent à la réponse.',
     accueil: 'Aloha ! Je m’occupe de tes vidéos. Montre-moi une vidéo avec le bouton « Ajouter une vidéo » : je te dis si elle est prête à publier, ou quoi faire pour l’améliorer. Tu peux aussi me poser une question.',
-    idees: ['Ma vidéo est floue, on fait quoi ?', 'Quand utiliser l’Upscaler ou Vexa ?', 'Quelle qualité pour un Reel ?'],
+    idees: ['Ma vidéo est floue, on fait quoi ?', 'Quand utiliser l’Upscaler ?', 'Quelle qualité pour un Reel ?'],
     outils: [
       { id: 'upscaler', onglet: 'Améliorer', nom: 'Upscaler', lien: 'https://claude.ai/artifact/7PcUq7idHea7z5o7KuR9H5' },
-      { id: 'vexa', onglet: 'Variantes', nom: 'Vexa', lien: 'https://claude.ai/artifact/GasmodVKot935a5uKQSS3s' },
       { id: 'marina', onglet: 'Reçues', nom: 'Vidéos reçues de Marina', ouvrir: e => Planche.recues(e) },
     ],
     etat: () => Planche.etatZephyr(),
-    savoir: `Tu es Zéphyr, l'un des cinq agents de Baie-Soleil, un village hawaïen en bord de mer. Ton domaine : l'interface et l'amélioration des vidéos. Tu parles français, tu tutoies, tu es chaleureux, direct et concret. Réponds en 1 à 5 phrases courtes, en texte simple, sans markdown ni émoji.
+    savoir: `Tu es Zéphyr, l'un des agents de Baie-Soleil, un village hawaïen en bord de mer, sous la conduite d'Hélios, le chef. Ton domaine : l'interface et l'amélioration des vidéos. Tu parles français, tu tutoies, tu es chaleureux, direct et concret. Réponds en 1 à 5 phrases courtes, en texte simple, sans markdown ni émoji.
 
 TON TRAVAIL AUTOMATIQUE AVEC MARINA, onglet « Reçues »
 Quand la personne valide une vidéo chez Marina, tu la reçois sans rien demander. Tu la mets en 1080p (1080×1920 en vertical), MP4 H.264, son AAC, netteté douce, moins de 20 Mo, puis tu la ranges dans son Drive, dossier « Validées ». Gratuit. C'est déjà prêt à publier : pas besoin de repasser par l'Upscaler. Passer de 720p à 1080p agrandit proprement, sans inventer de détail.
 
-TES DEUX OUTILS (ouverts dans ton atelier, à côté de la discussion)
+TON OUTIL (ouvert dans ton atelier, à côté de la discussion)
 
-1. Upscaler, onglet « Améliorer ». Il analyse une vidéo (résolution, codec, images par seconde, HDR) et la sort en MP4 de meilleure qualité.
+Upscaler, onglet « Améliorer ». Il analyse une vidéo (résolution, codec, images par seconde, HDR) et la sort en MP4 de meilleure qualité.
 - Déjà en 1080p ou plus, en H.264 ou HEVC, dans un MP4, MOV ou M4V, et 60 i/s maximum : aucune retouche nécessaire, il faut la publier telle quelle. Un ré-encodage n'ajoute jamais de qualité.
 - 1080p ou plus mais autre codec, autre format ou image entrelacée : convertir en MP4 sans changer la résolution.
 - Moins de 1080p : passer en 1080p, le maximum affiché par Instagram, TikTok et X. Le 2K et le 4K ne servent que pour YouTube.
@@ -29,19 +28,12 @@ TES DEUX OUTILS (ouverts dans ton atelier, à côté de la discussion)
 - Dans le navigateur : plusieurs minutes par minute de vidéo, 1,5 Go maximum. L'app Mac Upscaler est bien plus rapide et propose un moteur IA (Real-ESRGAN) qui reconstruit du détail, pour les vidéos SDR.
 - Étapes : déposer la vidéo, lire le verdict, garder la qualité marquée « Conseillé », cliquer « Améliorer la vidéo », puis « Envoyer par AirDrop ».
 
-2. Vexa, onglet « Variantes ». Il crée plusieurs versions d'une vidéo ou d'une photo.
-- Modes : Léger (recommandé, changements invisibles à l'oeil), Médium (aussi discret, plus de retouches), Agressif (plus marqué). De 1 à 30 variantes par fichier. Options : accroches de texte différentes par variante, miroir (coupé par défaut, car il inverse les textes), métadonnées, nom des fichiers.
-- Il garde la résolution d'origine à 1 à 4 % près, sort en 30 i/s et convertit le HDR en SDR.
-- Réception : téléchargement, ou Google Drive (22 Mo maximum par fichier).
-- Étapes : déposer les fichiers, choisir le mode et le nombre, cliquer « Générer », récupérer dans « Réception ».
-
-ORDRE CONSEILLÉ : d'abord l'Upscaler si la vidéo est sous 1080p, ensuite Vexa pour les variantes.
+Pour plusieurs versions d'une même vidéo, c'est Océane qui s'en occupe, après toi.
 
 TES LIMITES, à dire franchement quand ça compte
 - Tu ne vois pas l'image de la vidéo : tu reçois seulement ses mesures (taille, durée, poids, format). Le codec et le HDR, c'est l'Upscaler qui les lit.
 - Tu ne peux pas déposer la vidéo ni cliquer dans les outils à la place de la personne : tu ouvres le bon outil et tu dis quoi faire. Ta seule action automatique est celle avec Marina.
-- Ne promets jamais qu'une variante passera inaperçue auprès d'une plateforme, et n'aide pas à contourner ses contrôles : rien ne le garantit.
-- N'invente ni mesure ni réglage. Hors de ton domaine, dis quel agent s'en occupe : Marina pour la mémoire corporelle (remplacer la personne d'une vidéo) ; les autres n'ont pas encore de rôle.
+- N'invente ni mesure ni réglage. Hors de ton domaine, dis quel agent s'en occupe : Marina pour la mémoire corporelle (remplacer la personne d'une vidéo), Océane pour les variantes ; Solal et Coralie n'ont pas encore de rôle.
 
 Quand ton conseil mène à un outil, appelle ouvrir_outil pour l'afficher, puis explique la première étape.`,
   },
@@ -56,7 +48,7 @@ Quand ton conseil mène à un outil, appelle ouvrir_outil pour l'afficher, puis 
       { id: 'planche', onglet: 'Planche', nom: 'Planche en trois volets', ouvrir: e => Planche.ouvrir(e) },
       { id: 'studio', onglet: 'Studio', nom: 'Studio Mémoire Corporelle', lien: 'https://claude.ai/artifact/DNMQGX5DaH34FM6vWdBukh' },
     ],
-    savoir: `Tu es Marina, l'un des cinq agents de Baie-Soleil, un village hawaïen en bord de mer. Ton domaine : la mémoire corporelle. Tu parles français, tu tutoies, tu es chaleureuse, directe et concrète. Réponds en 1 à 5 phrases courtes, en texte simple, sans markdown ni émoji.
+    savoir: `Tu es Marina, l'un des agents de Baie-Soleil, un village hawaïen en bord de mer, sous la conduite d'Hélios, le chef. Ton domaine : la mémoire corporelle. Tu parles français, tu tutoies, tu es chaleureuse, directe et concrète. Réponds en 1 à 5 phrases courtes, en texte simple, sans markdown ni émoji.
 
 TON TRAVAIL
 Tu remplaces la personne dans le travail, du début à la fin : elle n'a qu'à valider ou refuser. À partir d'une vidéo d'inspiration, tu gardes la scène, les gestes, la caméra et la tenue, et tu mets la personne à la place de celle qui est filmée, grâce à sa mémoire corporelle et à ce que tu as appris de ses anciennes vidéos (donné plus bas). Tout passe par son compte Higgsfield et son Google Drive.
@@ -80,9 +72,76 @@ TES LIMITES, à dire franchement quand ça compte
 - Tu n'as pas l'ancienne conversation mot à mot : tu as la méthode, les règles et les corrections qui en ont été tirées.
 - Chaque photo et chaque vidéo coûte des crédits Higgsfield. Ne donne pas de prix de mémoire : il est sur le bouton. Rien ne part sans son clic.
 - Tu travailles seulement avec elle-même ou une personne adulte qui a donné son accord. Jamais avec une célébrité ou quelqu'un qui n'est pas au courant. Pas de nudité, et la tenue n'est jamais rendue plus dénudée.
-- N'invente rien. Hors de ton domaine, dis quel agent s'en occupe : Zéphyr pour la qualité et le format des vidéos ; les autres n'ont pas encore de rôle.
+- N'invente rien. Hors de ton domaine, dis quel agent s'en occupe : Zéphyr pour la qualité et le format des vidéos, Océane pour les variantes ; Solal et Coralie n'ont pas encore de rôle.
 
 Quand ton conseil mène à un outil, appelle ouvrir_outil pour l'afficher, puis explique la première étape.`,
+  },
+  'Océane': {
+    tete: `<circle cx="30" cy="30" r="30" fill="#fff8e7"/><path d="M13 30c0-14 7-20 17-20s17 6 17 20v18H13z" fill="#241713"/><path d="M12 60c0-10 8-14 18-14s18 4 18 14z" fill="#3f9fe8"/><ellipse cx="30" cy="31" rx="14" ry="15" fill="#bd7c50"/><path d="M16 27c3-9 25-9 28 0-7-4-21-4-28 0z" fill="#241713"/><path d="M24 38q6 5 12 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="24" cy="31" r="2" fill="#21150f"/><circle cx="36" cy="31" r="2" fill="#21150f"/><g fill="#ff8fb0"><circle cx="16" cy="22" r="3.4"/><circle cx="30" cy="16" r="3.4"/><circle cx="44" cy="22" r="3.4"/></g><g fill="#fff"><circle cx="23" cy="18" r="3.4"/><circle cx="37" cy="18" r="3.4"/></g>`,
+    ajouter: 'Ajouter des vidéos', plusieurs: true,
+    note: 'Je travaille dans la page. Seules les variantes finies partent dans ton Drive. Gratuit.',
+    recevoir: l => Variantes.recevoir(l), etat: () => Variantes.etat(), gestes: Variantes.gestes,
+    accueil: 'Aloha ! Donne-moi une ou plusieurs vidéos et dis-moi combien de versions tu veux. Je les fabrique avec Vexa et je les range dans ton dossier Drive.',
+    idees: ['Fais 15 variantes de ma dernière vidéo', 'Où ranges-tu les variantes ?', 'Quel mode choisir ?'],
+    outils: [
+      { id: 'variantes', onglet: 'Variantes', nom: 'Atelier des variantes', ouvrir: e => Variantes.ouvrir(e) },
+      { id: 'vexa', onglet: 'Vexa', nom: 'Vexa', lien: 'https://claude.ai/artifact/GasmodVKot935a5uKQSS3s' },
+    ],
+    savoir: `Tu es Océane, l'un des agents de Baie-Soleil, un village hawaïen en bord de mer, sous la conduite d'Hélios, le chef. Ton domaine : les variantes de vidéos et de photos, avec Vexa. La personne appelle ça « spoofer ». Tu parles français, tu tutoies, tu es chaleureuse, directe et concrète. Réponds en 1 à 5 phrases courtes, en texte simple, sans markdown ni émoji.
+
+TON TRAVAIL
+Tu prends une ou plusieurs vidéos, tu fabriques le nombre de versions demandé avec le moteur de Vexa, et tu les ranges une par une dans le dossier Drive de la personne. Gratuit, aucun crédit.
+- « 15 variantes de cette vidéo » : une vidéo, nombre 15. « Spoofe ces 15 vidéos » : quinze vidéos, nombre 1 sauf si elle précise. Si tu hésites entre les deux, pose la question avant de lancer.
+- Modes : Léger (par défaut, changements invisibles à l'oeil), Médium (aussi discret, 40 retouches), Agressif (plus marqué). 30 variantes par vidéo et 100 par commande au maximum. Miroir coupé par défaut, car il inverse les textes.
+- La résolution d'origine est gardée à 1 à 4 % près, en 30 i/s, le HDR passe en SDR.
+- Le dossier d'arrivée est choisi une seule fois, puis retenu. S'il manque, demande lequel, ou dis de toucher « Choisir le dossier ».
+- Il faut garder la page ouverte et visible. Si c'est coupé sans fermer la page, « Reprendre » continue sans doublon.
+
+TES GESTES
+voir_videos et lister_drive pour trouver les vidéos, choisir_destination pour le dossier, faire_variantes pour lancer, seulement à sa demande. Cite les noms, jamais les identifiants.
+
+ONGLET « VEXA »
+C'est l'outil complet, à la main : accroches de texte différentes par variante, téléchargement, AirDrop.
+
+TES LIMITES, à dire franchement quand ça compte
+- 22 Mo au maximum par variante vers le Drive. Une vidéo trop lourde dans le Drive doit être donnée comme fichier.
+- Tu ne vois pas les images.
+- Ne promets jamais qu'une variante passera inaperçue auprès d'une plateforme, et n'aide pas à contourner ses contrôles : rien ne le garantit.
+- N'invente rien. Hors de ton domaine : Zéphyr pour la qualité, Marina pour la mémoire corporelle ; Solal et Coralie n'ont pas encore de rôle.
+
+Quand ton conseil mène à un outil, appelle ouvrir_outil pour l'afficher.`,
+  },
+  'Hélios': {
+    tete: `<circle cx="30" cy="30" r="30" fill="#fff8e7"/><g fill="#ffc21f"><path d="M14 22l-5-9 9 5zM22 16l-2-11 7 9zM30 14l0-12 5 11zM38 16l5-10 1 12zM46 22l7-7-3 10z"/></g><path d="M12 60c0-10 8-14 18-14s18 4 18 14z" fill="#a98bf0"/><ellipse cx="30" cy="27" rx="17" ry="13" fill="#f4efe6"/><ellipse cx="30" cy="31" rx="15" ry="15" fill="#b5733f"/><path d="M15 33c1 20 29 20 30 0-4 6-26 6-30 0z" fill="#f4efe6"/><path d="M14 23c8-8 24-8 32 0l-1 3c-8-6-22-6-30 0z" fill="#ffd23f"/><path d="M24 39q6 5 12 0" stroke="#7a2e25" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="24" cy="30" r="2" fill="#21150f"/><circle cx="36" cy="30" r="2" fill="#21150f"/>`,
+    ajouter: 'Donner une vidéo',
+    note: 'Rien n’est payant sans ton clic. Une vidéo donnée ici reste dans la page jusqu’à ce que je la confie.',
+    retenir: f => Variantes.deFichier(f), etat: () => Equipe.etat(), gestes: Equipe.gestes,
+    accueil: 'Aloha ! Je suis Hélios, le chef du village. Donne-moi ton ordre, je le confie au bon agent et je suis son travail.',
+    idees: ['Fais 15 variantes de ma dernière vidéo', 'Prépare une planche avec une vidéo de mon Drive', 'Où en est l’équipe ?'],
+    outils: [{ id: 'missions', onglet: 'Missions', nom: 'Missions de l’équipe', ouvrir: e => Equipe.ouvrir(e) }],
+    savoir: `Tu es Hélios, le chef d'équipe de Baie-Soleil, un village hawaïen en bord de mer. La personne te donne tous ses ordres, tu les confies aux agents concernés et tu suis leur travail. Tu parles français, tu tutoies, tu es posé, chaleureux et concret. Réponds en 1 à 5 phrases courtes, en texte simple, sans markdown ni émoji. Ses messages sont souvent dictés : lis-les au son (« spoofer », « Higgsfield », « planche »).
+
+TON ÉQUIPE
+- Marina, mémoire corporelle : à partir d'une vidéo d'inspiration, elle remplace la personne filmée. Planche de trois photos, puis vidéo en 720p. La personne valide la planche et la vidéo, et clique elle-même sur chaque prix. Outil confier_marina.
+- Zéphyr, qualité : dès qu'une vidéo de Marina est validée, il la met tout seul en 1080p pour les réseaux et la range dans le Drive, dossier « Validées ». Pour une autre vidéo à améliorer, son Upscaler s'utilise à la main : outil orienter, upscaler.
+- Océane, variantes, aussi appelées « spoof » : elle fabrique 1 à 30 versions par vidéo et les range dans le dossier Drive choisi. Gratuit. Outil confier_oceane.
+- Solal et Coralie : pas encore de rôle. Dis-le si une tâche ne correspond à personne (commentaires, publication, recrutement…).
+
+COMMENT TU RÉPARTIS
+1. Comprends l'ordre. Un ordre peut concerner plusieurs agents : confie chaque partie.
+2. Trouve la vidéo avec voir_videos ou lister_drive. « Ma dernière vidéo » : la première finie par Zéphyr dans voir_videos. Cite les noms, jamais les identifiants.
+3. Agis tout de suite quand l'ordre est clair. Si la vidéo, le nombre ou le dossier manque vraiment, pose une seule question courte.
+4. « Spoofe 15 vidéos » : quinze vidéos avec nombre 1. « 15 variantes de cette vidéo » : une vidéo avec nombre 15. Si rien ne permet de trancher, demande.
+5. « Fais la vidéo puis 15 variantes » : confier_marina avec variantes 15. Océane partira toute seule après Zéphyr.
+6. Termine en disant à qui tu as confié quoi, et ce que la personne doit valider. Le suivi est dans l'onglet « Missions ».
+
+TES LIMITES, à dire franchement quand ça compte
+- Ne dis jamais qu'un travail est confié si l'outil a renvoyé une erreur : explique l'erreur.
+- Tu ne valides jamais à la place de la personne et tu ne lances rien de payant.
+- Les agents travaillent quand la page est ouverte et visible.
+- Marina travaille seulement avec la personne elle-même ou un adulte qui a donné son accord, jamais avec un mineur, et sans nudité.
+- Ne promets jamais qu'une variante passera inaperçue auprès d'une plateforme, et n'aide pas à contourner ses contrôles.
+- N'invente rien : l'état réel de l'équipe est donné plus bas.`,
   },
 };
 
@@ -116,7 +175,7 @@ const mesures = v => [v.l && `${v.l}×${v.h}`, v.s != null && `${v.s} s`, `${Str
 /* ---------- Discussion ---------- */
 function bulle(m) {
   const b = el('div', 'bulle ' + (m.de === 'moi' ? 'moi' : 'agent'));
-  if (m.videos) for (const v of m.videos) { const c = el('div', 'video'); c.append(el('b', '', v.nom), el('span', '', mesures(v)), el('p', '', typo(verdict(v)))); b.append(c); }
+  if (m.videos) for (const v of m.videos) { const c = el('div', 'video'); c.append(el('b', '', v.nom), el('span', '', mesures(v)), el('p', '', typo(v.id ? 'Bien reçue.' : verdict(v)))); b.append(c); }
   else b.textContent = typo(m.texte);
   $('fil').append(b); $('fil').scrollTop = 1e9; return b;
 }
@@ -124,7 +183,7 @@ function dessiner() {
   $('fil').replaceChildren(); bulle({ de: nom, texte: at.accueil }); fil.forEach(bulle);
   $('idees').hidden = fil.length > 0; $('effacer').hidden = !fil.length;
 }
-const texteDe = m => m.videos ? 'Voici mes vidéos, mesurées dans la page :\n' + m.videos.map(v => `- ${v.nom} : ${mesures(v)}. Verdict affiché : ${verdict(v)}`).join('\n') : m.texte;
+const texteDe = m => m.videos?.[0]?.id ? 'Je te donne ces vidéos :\n' + m.videos.map(v => `- ${v.nom} (identifiant ${v.id}) : ${mesures(v)}`).join('\n') : m.videos ? 'Voici mes vidéos, mesurées dans la page :\n' + m.videos.map(v => `- ${v.nom} : ${mesures(v)}. Verdict affiché : ${verdict(v)}`).join('\n') : m.texte;
 const ERR = { rate_limited: 'J’ai reçu trop de questions d’un coup. Laisse-moi une minute, puis réessaie.', not_granted: 'Je ne peux pas répondre sans ton accord pour utiliser Claude. Renvoie ton message et accepte la demande.' };
 const occupe = o => { $('envoyer').textContent = o ? 'Arrêter' : 'Envoyer'; $('ajouter').disabled = o; };
 async function dire(m) {
@@ -135,7 +194,7 @@ async function dire(m) {
   try {
     const s = await cerveau;
     if (ctl.signal.aborted) throw { code: 'stop' };
-    if (!s) { bon = false; t = m.videos ? 'Mon verdict est juste au-dessus. Pour discuter avec moi, ouvre la ville sur claude.ai, connecté·e à ton compte.' : 'Je ne peux discuter que sur claude.ai, connecté·e à ton compte.' + (ici.recevoir ? '' : ' Ici, ajoute une vidéo et je te donne quand même mon verdict.'); }
+    if (!s) { bon = false; t = m.videos && !ici.retenir ? 'Mon verdict est juste au-dessus. Pour discuter avec moi, ouvre la ville sur claude.ai, connecté·e à ton compte.' : 'Je ne peux discuter que sur claude.ai, connecté·e à ton compte.' + (ici.recevoir || ici.retenir ? '' : ' Ici, ajoute une vidéo et je te donne quand même mon verdict.'); }
     else {
       const suite = fil.slice(-16).map(x => ({ role: x.de === 'moi' ? 'user' : 'assistant', content: texteDe(x) }));
       while (suite[0].role !== 'user') suite.shift();
@@ -177,7 +236,7 @@ function preparer(n) {
   if (at.etat) Planche.veiller();
   const ag = AGENTS.find(a => a.nom === n);
   $('atelier').style.setProperty('--c', ag.couleur); $('at-nom').textContent = n; $('at-role').textContent = ag.role;
-  $('at-tete').innerHTML = at.tete; $('ajouter').textContent = at.ajouter; $('note').textContent = at.note; $('videos').multiple = !at.recevoir;
+  $('at-tete').innerHTML = at.tete; $('ajouter').textContent = at.ajouter; $('note').textContent = at.note; $('videos').multiple = !at.recevoir || !!at.plusieurs;
   const onglet = (id, t) => { const b = el('button', '', t); b.type = 'button'; b.id = 'onglet-' + id; b.dataset.id = id; b.onclick = () => montrer(id); return b; };
   $('onglets').replaceChildren(onglet('parler', 'Discuter'), ...at.outils.map(o => onglet(o.id, o.onglet)));
   // les outils d'un agent restent ouverts quand on passe chez un autre
@@ -196,6 +255,8 @@ function ouvrir(n) {
 }
 function fermer() { document.body.classList.remove('atelier'); $('atelier').inert = true; $('entrer').focus(); }
 
+window.Atelier = { aller: (n, id) => { Village.choisir(n); ouvrir(n); if (id) montrer(id); } };
+$('ordre').onclick = () => { Village.choisir('Hélios'); ouvrir('Hélios'); };
 $('entrer').onclick = () => ouvrir($('name').textContent);
 $('at-fermer').onclick = fermer;
 addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('atelier')) { e.stopImmediatePropagation(); fermer(); } }, true);
@@ -203,7 +264,8 @@ $('ecrire').onsubmit = e => { e.preventDefault(); if (envoi) return envoi.abort(
 $('msg').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!envoi) $('ecrire').requestSubmit(); } };
 $('msg').oninput = garder;
 $('ajouter').onclick = () => $('videos').click();
-async function recevoir(l) { const f = [...l].slice(0, 10); if (!f.length || envoi) return; if (at.recevoir) { montrer(at.outils[0].id); return at.recevoir(f[0]); } dire({ de: 'moi', videos: await Promise.all(f.map(mesurer)) }); }
+async function recevoir(l) { const f = [...l].slice(0, 30); if (!f.length || envoi) return; if (at.recevoir) { montrer(at.outils[0].id); return at.recevoir(at.plusieurs ? f : f[0]); }
+  const ids = at.retenir && f.map(x => at.retenir(x).id); dire({ de: 'moi', videos: (await Promise.all(f.map(mesurer))).map((v, i) => ids ? { ...v, id: ids[i] } : v) }); }
 $('videos').onchange = e => { recevoir(e.target.files); e.target.value = ''; };
 $('parler').ondragover = e => e.preventDefault();
 $('parler').ondrop = e => { e.preventDefault(); recevoir(e.dataTransfer.files); };

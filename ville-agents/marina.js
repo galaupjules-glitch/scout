@@ -122,16 +122,16 @@ What the owner asked on earlier boards, follow what applies here:\n${lecons(m) |
   n.images = u.slice(0, 3).map(x => x.media_id); n.urls = u.slice(0, 3).map(x => x.url).filter(urlSure);
   p = n; vues = {}; refus = null; liste = [n, ...liste]; await garder(); await montrer();
 }
-async function envoyer(f, nom) {
+async function envoyer(f, nom, plus) {
   if (!mems.length) throw { message: 'Il me manque une mémoire corporelle.' };
   if (f.size > MAX) throw { message: `Cette vidéo pèse ${Math.round(f.size / 1e6)} Mo et je prends 40 Mo au maximum. Raccourcis-la à 15 secondes, ou envoie-la à Claude dans une discussion : elle apparaîtra ensuite dans « Déjà sur Higgsfield ».` };
-  const n = nouvelle(nom), d = '/home/user/marina-' + n.id, nb = Math.ceil(f.size / BOUT); let fait = 0, suite = 0;
+  const n = Object.assign(nouvelle(nom), plus), d = '/home/user/marina-' + n.id, nb = Math.ceil(f.size / BOUT); let fait = 0, suite = 0;
   await labo(`mkdir -p ${d}`);
   const porteur = async () => { while (suite < nb) { const i = suite++, b = await b64(f.slice(i * BOUT, (i + 1) * BOUT)); await labo(`cd ${d} && printf %s '${b}' | base64 -d > p${String(i).padStart(4, '0')}`, null, 60); etape(`J’envoie ta vidéo sur ton compte Higgsfield : ${Math.round(++fait / nb * 100)} %`); } };
   await Promise.all([porteur(), porteur(), porteur(), porteur()]);
   await decouper(n, d, `cat p???? > v\nrm p????\n[ "$(stat -c %s v)" = ${f.size} ]`, /\.mov$/i.test(nom) ? 'mov' : 'mp4');
 }
-const recevoir = f => faire('J’ouvre ta vidéo…', () => f && envoyer(f, f.name));
+const recevoir = (f, plus) => faire('J’ouvre ta vidéo…', () => f && envoyer(f, f.name, plus));
 const reprendre = v => faire('Je regarde ta vidéo…', async () => {
   if (!mems.length) throw { message: 'Il me manque une mémoire corporelle.' };
   const n = nouvelle(v.nom); n.video = v.id; await decouper(n, '/home/user/marina-' + n.id, `curl -sf -o v '${v.url}'`);
@@ -154,14 +154,26 @@ async function chercher(quoi, texte) { // un dossier connu, ou une recherche dan
   return drive = { quoi: t ? 'recherche' : quoi, texte: t ? texte : '', l };
 }
 const voirDrive = (quoi, texte) => faire('J’ouvre ton Drive…', () => chercher(quoi, texte));
-const prendre = x => faire('Je prends la vidéo dans ton Drive…', async () => {
+const prendre = (x, plus) => faire('Je prends la vidéo dans ton Drive…', async () => {
   if (x.mo * 1e6 > MAX) throw { message: `Cette vidéo pèse ${Math.round(x.mo)} Mo et je prends 40 Mo au maximum.` };
-  let r; try { r = await hf('download_file_content', { fileId: x.id }, true, GD); }
+  await envoyer(image('data:video/mp4;base64,' + await telecharger(x.id)), x.nom, plus);
+});
+async function telecharger(id) { // le contenu d'un fichier du Drive, en base64
+  let r; try { r = await hf('download_file_content', { fileId: id }, true, GD); }
   catch (e) { throw e.code === 'response_too_large' ? { message: 'Cette vidéo est trop lourde pour passer directement du Drive à la page. Télécharge-la, puis donne-la-moi avec « Choisir une vidéo ».' } : e; }
   const o = typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload, d = [o?.content, o?.base64Content, ...(r.content || []).map(c => c?.resource?.blob)].find(c => typeof c === 'string' && c.length > 1000);
   if (!d) throw { message: 'Le Drive ne m’a pas donné la vidéo. Télécharge-la, puis donne-la-moi avec « Choisir une vidéo ».' };
-  await envoyer(image('data:video/mp4;base64,' + d), x.nom);
-});
+  return d;
+}
+// Une vidéo Higgsfield revient dans la page par morceaux (le navigateur ne peut pas la charger directement)
+async function rapatrier(url, dire = () => {}) {
+  const d = '/home/user/copie-' + crypto.randomUUID(), B = 280000, n = +(await labo(`mkdir -p ${d} && cd ${d} && curl -sf -o v '${url}' && base64 -w0 v > b && rm v && stat -c %s b`)).dit.trim();
+  if (!n) throw { message: 'Je n’arrive pas à reprendre cette vidéo.' };
+  const nb = Math.ceil(n / B), l = []; let suite = 0, fait = 0;
+  const porteur = async () => { while (suite < nb) { const i = suite++; l[i] = (await labo(`tail -c +${i * B + 1} ${d}/b | head -c ${B}`, null, 30)).dit.trim(); if (l[i].length !== Math.min(B, n - i * B)) throw { message: 'La vidéo est arrivée incomplète. Réessaie.' }; dire(Math.round(++fait / nb * 100)); } };
+  await Promise.all([porteur(), porteur(), porteur(), porteur()]); labo(`rm -rf ${d}`).catch(() => {});
+  return image('data:video/mp4;base64,' + l.join(''));
+}
 // Vidéo validée : Marina la passe à Zéphyr. Il la met au format des réseaux (1080p, MP4 H.264), sans crédit,
 // garde la version finie sur Higgsfield, puis la dépose dans « Validées ».
 const passer = () => faire('J’envoie la vidéo à Zéphyr…', async () => {
@@ -185,6 +197,7 @@ const passer = () => faire('J’envoie la vidéo à Zéphyr…', async () => {
   const title = `${memoire().nom} - ${q.nom.replace(/\.\w{2,4}$/, '')} 1080p.mp4`, data = image('data:video/mp4;base64,' + l.join(''));
   const c = await hf('create_file', { title, parentId: dos, contentMimeType: 'video/mp4', disableConversionToGoogleType: true, base64Content: { $file: { data, name: 'video.mp4', type: 'video/mp4' } } }, false, GD);
   x.range = title; const v = c.payload?.viewUrl; if (urlSure(v)) x.driveUrl = v; await garder(); labo(`rm -rf ${d}`).catch(() => {});
+  if (q.suite && !q.suiteFaite) { q.suiteFaite = true; await garder(); Variantes.commander([{ id: q.id, nom: q.nom, url: x.hd }], q.suite, 'Hélios'); } // la suite demandée au chef
 });
 const voirEnvois = () => faire('Je regarde tes vidéos Higgsfield…', async () => {
   const r = await hf('show_medias', { type: 'video', size: 12 }), o = r.payload?.items;
@@ -373,6 +386,12 @@ return {
   recues: e => { chezZephyr = e; dessiner(); return pret ||= demarrer(); }, veiller: () => pret ||= demarrer(),
   etatZephyr: () => { const l = liste.filter(x => x.film?.ok).slice(0, 8); return !mcp || !db ? 'atelier non connecté' : l.length ? 'vidéos reçues de Marina :\n' + l.map(x => `- ${x.nom} : ${x.film.range ? `${x.film.mesure || '1080p'}, rangée dans « Validées »` : x === p && occupe ? occupe : 'à terminer'}`).join('\n') : 'aucune vidéo reçue de Marina pour le moment'; },
   recevoir: async f => { await pret; if (!mcp || !db || occupe) return; if (p) { p = null; suivi++; } recevoir(f); },
+  // une planche demandée par Hélios : `plus` porte son numéro et la suite prévue
+  confier: (x, plus) => { if (!mcp || !db) throw Error('atelier non connecté'); if (occupe) throw Error('Marina est occupée : ' + occupe); if (p) { p = null; suivi++; } x.fichier ? recevoir(x.fichier, plus) : prendre(x, plus); },
+  etatPlanche: id => { const x = liste.find(x => x.id === id); return !mcp ? 'je me connecte…' : x ? (x === p && (occupe || souci)) || etatDe(x) : occupe || souci || 'arrêtée avant la planche'; },
+  partage: { hf, dit, labo, image, urlSure, nu, lien, rapatrier, telecharger, connecte: () => !!mcp, finies: () => liste.filter(x => urlSure(x.film?.hd)),
+    dossier: () => { const d = mems[0]?.drive; return d && nu(d.variantes) ? { id: d.variantes, nom: d.variantesNom || 'ton dossier' } : null; },
+    retenirDossier: async x => { const m = mems[0]; if (!m || !db) return; m.drive = { ...m.drive, variantes: x.id, variantesNom: x.nom }; const { id, ...d } = m; await db.collection('memoires').doc(id).set(JSON.parse(JSON.stringify(d))); } },
   // ce que Marina sait en discutant : ses règles, tes refus, ses travaux, son Drive
   etat: () => { const m = memoire(); return (!mcp || !db ? 'atelier non connecté' : occupe || (p ? `planche « ${p.nom} » : ${etatDe(p)}, ${bonnes().length} photo(s) validée(s)${p.photos.filter(f => f.avis).map(f => ` ; ton avis sur une photo : ${f.avis}`).join('')}` : 'aucune planche ouverte') + (souci ? `. Problème affiché : ${souci}` : ''))
     + (m ? `\n\nCE QUE TU AS APPRIS AVEC ELLE (mémoire privée)\n${m.regles || ''}\n\nSES DERNIERS REFUS\n${lecons(m) || 'aucun'}\n\nVIDÉOS DÉJÀ FAITES ENSEMBLE\n${(m.travaux || []).map(t => '- ' + t).join('\n')}\n\nPLANCHES RÉCENTES\n${liste.slice(0, 8).map(x => `- ${x.nom} : ${etatDe(x)}`).join('\n') || 'aucune'}` : ''); },

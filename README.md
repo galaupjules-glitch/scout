@@ -92,9 +92,11 @@ Ligne de commande : `python3 upscaler.py ma_video.mp4` (analyse + conseil), `--g
 
 ## Baie-Soleil — la ville des agents IA
 
-Village 3D de bord de mer avec cinq cabanes hawaïennes, un agent (un habitant de l'île) par cabane. Ouvre `ville-agents/index.html` dans un navigateur (marche sans internet, rien à installer).
+Village 3D de bord de mer avec cinq cabanes hawaïennes et la grande cabane du chef, un agent par cabane. Ouvre `ville-agents/index.html` dans un navigateur (marche sans internet, rien à installer).
 
 Les noms et les rôles sont dans la liste `AGENTS`, tout en haut de `ville-agents/ville.js`. 
-- **Zéphyr** : interface et amélioration des vidéos. Son atelier réunit une discussion avec Claude, l'Upscaler et Vexa (la discussion et les outils intégrés marchent sur claude.ai ; en local, il donne seulement son verdict sur une vidéo). Son savoir et ses outils sont dans `ville-agents/atelier.js`.
+- **Zéphyr** : interface et amélioration des vidéos. Son atelier réunit une discussion avec Claude et l’Upscaler (la discussion et les outils intégrés marchent sur claude.ai ; en local, il donne seulement son verdict sur une vidéo). Son savoir et ses outils sont dans `ville-agents/atelier.js`.
 - **Marina** : mémoire corporelle. Elle prend une vidéo (fichier, Google Drive ou Higgsfield), choisit trois moments, prépare une planche de trois photos où la personne est remplacée par toi et la contrôle. Tu valides ou tu refuses ; elle lance la vidéo en 720p. Une fois validée, la vidéo passe toute seule chez Zéphyr, qui la met en 1080p (MP4 H.264) et la range dans ton Drive (`ville-agents/marina.js`, sur claude.ai seulement). Les mémoires, la méthode apprise et tes refus restent dans la base privée de la page, pas dans ce dépôt.
-- **Solal, Coralie, Océane** : rôle à définir.
+- **Océane** : variantes. Elle fabrique 1 à 30 versions par vidéo avec le moteur de Vexa et les range dans le dossier Drive choisi (`ville-agents/oceane.js`). Le moteur (dossier `vexa/`) vient de la page Vexa et n'est pas copié dans ce dépôt : sans lui, l'atelier le dit et s'arrête.
+- **Hélios**, le chef, dans la grande cabane : il reçoit l'ordre, le confie à l'agent concerné et suit les missions (`ville-agents/helios.js`).
+- **Solal, Coralie** : rôle à définir.

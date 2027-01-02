@@ -1,16 +1,19 @@
-// Baie-Soleil : une île, cinq cabanes hawaïennes, cinq agents.
+// Baie-Soleil : une île, cinq cabanes hawaïennes, cinq agents, et la grande cabane du chef d'équipe.
 // Pour donner un rôle à un agent, remplis son champ `role` ; ses outils et son savoir sont dans atelier.js.
 const AGENTS = [
   { nom: 'Solal', cabane: 'Cabane Mimosa', role: '', couleur: '#ffc933', x: -22, z: 9.5, style: 'mimosa',
     perso: { peau: '#c98a5c', cheveux: '#2a1c17', coupe: 'court', tenue: 'chemise', coiffe: 'paille', lei: ['#ffffff', '#ff6f61'] } },
   { nom: 'Coralie', cabane: 'Cabane Corail', role: '', couleur: '#ff7f96', x: -9.8, z: 9.8, style: 'corail',
     perso: { peau: '#d69d6e', cheveux: '#3a241b', coupe: 'long', tenue: 'pareo', coiffe: 'fleur', lei: ['#ffffff', '#ffd84a'] } },
-  { nom: 'Océane', cabane: 'Cabane Lagon', role: '', couleur: '#3f9fe8', x: -11, z: -11, style: 'lagon',
+  { nom: 'Océane', cabane: 'Cabane Lagon', role: 'Variantes de vidéos', couleur: '#3f9fe8', x: -23.3, z: -9.6, style: 'lagon',
     perso: { peau: '#bd7c50', cheveux: '#241713', coupe: 'long', tenue: 'pareo', coiffe: 'couronne', lei: ['#ffffff', '#ff8fb0'] } },
   { nom: 'Marina', cabane: 'Cabane du Port', role: 'Mémoire corporelle', couleur: '#ff7a3d', x: 9.8, z: -9.8, style: 'port',
     perso: { peau: '#d0935f', cheveux: '#33201a', coupe: 'chignon', tenue: 'pareo', coiffe: 'tiare', lei: ['#ffd84a', '#ffffff'] } },
   { nom: 'Zéphyr', cabane: 'Cabane des Alizés', role: 'Interface et amélioration des vidéos', couleur: '#25bfa3', x: 9.5, z: -22.5, style: 'alizes',
     perso: { peau: '#ab6c40', cheveux: '#1f1512', coupe: 'court', barbe: true, tenue: 'chemise', coiffe: 'feuilles', lei: ['#4a2a18', '#7a4a22'] } },
+  // le chef : une cabane plus grande (taille), à qui l'on donne les ordres
+  { nom: 'Hélios', cabane: 'Grande Cabane du Soleil', role: 'Chef d’équipe', couleur: '#a98bf0', x: -12.6, z: -12.6, style: 'soleil', taille: 1.5,
+    perso: { peau: '#b5733f', cheveux: '#f4efe6', coupe: 'court', barbe: true, tenue: 'chemise', coiffe: 'soleil', lei: ['#ffd23f', '#ffffff'] } },
 ];
 
 {
@@ -167,8 +170,8 @@ function palmier(x, z, h = 4.5) {
   }
   for (let i = 0; i < 3; i++) ville.sph('#7a4a22', px + cos(i * 2.1) * .28, h - .12, pz + sin(i * 2.1) * .28, .19);
 }
-for (const [x, z, s] of [[-20, -6, 1], [-23, -9, 1.1], [-19, -11, .9], [-24, -14, 1], [-20, -17, 1.1], [-23, -21, .95], [-16.5, -20, 1], [-12, -19, 1.1], [-8, -22, .95], [-12.5, -24, 1], [-17, -25, .95], [-6, -17, .9], [-18, -5, .8], [-7, -25.5, 1], [5.2, -15.5, .8], [13, -16, .8], [-16, 6, .8], [-15.6, 13, .8], [-27.5, 4.6, .8]]) arbre(x, z, s);
-for (const [x, z, s] of [[-6.5, -5.6, 1], [-5, -12, .9], [-14, -5, .9], [5, -5.8, .8], [14, -5, 1], [4.8, -18, .9], [-5.2, 5.9, .8], [-5, 13.4, .9], [-17, 9.5, .9], [-27.3, 14, .8], [6, 6, .9], [13.5, 5, .9], [4.8, 10, .8]]) buisson(x, z, s);
+for (const [x, z, s] of [[-20, -17, 1.1], [-23, -21, 0.95], [-16.5, -20, 1], [-8, -22, 0.95], [-12.5, -24, 1], [-17, -25, 0.95], [-18, -5, 0.8], [-7, -25.5, 1], [5.2, -15.5, 0.8], [13, -16, 0.8], [-16, 6, 0.8], [-15.6, 13, 0.8], [-27.5, 4.6, 0.8], [-21, -25, 1], [-22.5, -17.5, 0.9], [-4.9, -21, 0.9]]) arbre(x, z, s);
+for (const [x, z, s] of [[-6.5, -5.6, 1], [-5, -12, 0.9], [-14, -5, 0.9], [5, -5.8, 0.8], [14, -5, 1], [4.8, -18, 0.9], [-5.2, 5.9, 0.8], [-5, 13.4, 0.9], [-17, 9.5, 0.9], [-27.3, 14, 0.8], [6, 6, 0.9], [13.5, 5, 0.9], [4.8, 10, 0.8], [-5.2, -5, 0.8]]) buisson(x, z, s);
 for (const [x, z, h] of [[6.5, 13.6, 4.6], [13.6, 12.6, 5], [15.6, -14.8, 4.6], [15, -27.4, 4.8], [18, -23, 5], [19.4, -9.6, 4.4], [18, 6, 5.2], [18.4, 13, 4.5], [-28.6, 16, 5], [-19, 17.6, 4.8], [-9, 18, 5.3], [1.5, 17.8, 4.7], [-29.6, -4, 4.8], [-29.6, -17, 4.6], [-3.6, 7.4, 3.9]]) palmier(x, z, h);
 
 /* ---------- Plage ---------- */
@@ -291,6 +294,14 @@ const STYLES = {
     b.box('#c99d58', 0, 4.4, 0, 2, 1.7, 2); for (let k = 0; k < 4; k++) face(b, k, 1, c, 0, 5, 1.3, .6);
     chaume4(b, 5.95, 3.6, 2.1, 3); b.sph(c, 0, 8.1, 0, .2); return 8.1;
   },
+  soleil(b, c) { // la grande maison : deux toits et un soleil doré
+    murs(b, 2.3, SOL, 2.8); ouvertures(b, 2.3, SOL, c); chaume4(b, SOL + 2.65, 6.5, 1.9, 3);
+    b.box('#c99d58', 0, 4.5, 0, 2.8, 1.7, 2.8); for (let k = 0; k < 4; k++) for (const u of [-.75, .75]) face(b, k, 1.4, c, u, 5, 1, .6);
+    chaume4(b, 6, 4.6, 2.5, 4); b.cyl(BOIS, 0, 8.3, 0, .09, .6);
+    b.add('cyl', '#ffc21f', -.07, 9.5, -.07, .62, .14, .62, PI / 4, PI / 2); b.add('cyl', '#ffe27a', 0, 9.5, 0, .44, .14, .44, PI / 4, PI / 2);
+    for (let i = 0; i < 12; i++) { const a = i * PI / 6, r = .9; b.sph('#ffc21f', cos(a) * r * Math.SQRT1_2, 9.5 + sin(a) * r, -cos(a) * r * Math.SQRT1_2, i % 2 ? .1 : .16); }
+    return 10.5;
+  },
 };
 function terrasse(b, c) {
   for (const i of [-3.5, 0, 3.5]) for (const j of [-3.5, 0, 3.5]) b.cyl('#7d4d29', i, -.1, j, .2, 1);
@@ -352,6 +363,7 @@ function habitant(ag) {
   if (p.coiffe === 'tiare') petales(.42, .32, .28, .14, '#ffffff');
   if (p.coiffe === 'couronne') for (let i = 0; i < 18; i++) { const a = i * PI / 9; put(S, ['#ffffff', '#ff8fb0', '#3f9f3a'][i % 3], sin(a) * .6, .36 + cos(a) * .05, cos(a) * .53 - .05, .115, .1, .115, head); }
   if (p.coiffe === 'feuilles') for (let i = 0; i < 20; i++) { const a = i * PI / 10, f = put(S, i % 2 ? '#3f9f3a' : '#63bb4c', sin(a) * .6, .38 + cos(a) * .05, cos(a) * .53 - .05, .06, .17, .1, head); f.rotation.set(0, a, i % 2 ? .5 : -.5); }
+  if (p.coiffe === 'soleil') for (let i = 0; i < 16; i++) { const a = i * PI / 8; put(S, '#ffd23f', sin(a) * .58, .36, cos(a) * .55 - .05, .12, .09, .12, head); put(GEO.cone, '#ffc21f', sin(a) * .58, .4, cos(a) * .55 - .05, .09, i % 2 ? .22 : .38, .09, head); }
   if (p.coiffe === 'paille') { put(GEO.cyl, '#f0cf85', 0, .3, -.06, .98, .05, .98, head).rotation.x = -.14; put(S, '#f0cf85', 0, .35, -.09, .52, .42, .52, head); put(GEO.cyl, c, 0, .35, -.09, .54, .12, .54, head).rotation.x = -.14; }
   const arms = [-1, 1].map(s => {
     const a = new THREE.Group(); a.position.set(s * .4, 1.52, 0); body.add(a);
@@ -363,15 +375,15 @@ function habitant(ag) {
 
 const hits = [];
 AGENTS.forEach((ag, i) => {
-  const g = new THREE.Group(), b = new Lot();
+  const g = new THREE.Group(), b = new Lot(), q = ag.taille || 1;
   terrasse(b, ag.couleur);
-  b.ox = b.oz = -1.1; const h = STYLES[ag.style](b, ag.couleur); b.ox = b.oz = 0;
+  b.ox = b.oz = -1.1; const h = STYLES[ag.style](b, ag.couleur) * q; b.ox = b.oz = 0;
   if (ag.style !== 'lagon') for (const u of [-2.6, .4]) fleur(b, ag.couleur, u, SOL + 2.35, 1.35);
-  b.into(g); g.position.set(ag.x, 0, ag.z); scene.add(g);
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(8, h, 8), new THREE.MeshBasicMaterial({ visible: false }));
+  b.into(g); g.scale.setScalar(q); g.position.set(ag.x, 0, ag.z); scene.add(g);
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(8 * q, h, 8 * q), new THREE.MeshBasicMaterial({ visible: false }));
   hit.position.set(ag.x, h / 2, ag.z); hit.userData.i = i; scene.add(hit); hits.push(hit);
-  ag.h = h; ag.bureau = V(ag.x + 2, SOL, ag.z + 2); ag.faite = V(ag.x - 1.1, h + .5, ag.z - 1.1);
-  const t = PI * 1.25 - ([0, -1, -2, 1, 2][i]) * .87; // en arc derrière la table, tournés vers nous
+  ag.h = h; ag.bureau = V(ag.x + 2 * q, SOL * q, ag.z + 2 * q); ag.faite = V(ag.x - 1.1 * q, h + .5, ag.z - 1.1 * q);
+  const t = PI * 1.25 - ([-.5, -1.5, -2.5, 1.5, 2.5, .5][i]) * .8; // en arc derrière la table, tournés vers nous
   ag.table = V(sin(t) * 3.1, .36, cos(t) * 3.1); ag.versTable = PI / 4 + Math.atan2(sin(t + PI * .75), cos(t + PI * .75)) * .5;
   ag.r = habitant(ag); ag.k = 0;
 });
@@ -413,7 +425,7 @@ const avions = [0, 1, 2, 3].map(i => {
 const arc = (a, b, k, up, out) => { out.lerpVectors(a, b, k); out.y += 4 * up * k * (1 - k); return out; };
 const tmp = V(0, 0, 0), tmp2 = V(0, 0, 0);
 function lancer(g) {
-  const i = Math.floor(Math.random() * 5), j = (i + 1 + Math.floor(Math.random() * 4)) % 5;
+  const i = Math.floor(Math.random() * AGENTS.length), j = i === 5 ? Math.floor(Math.random() * 5) : Math.random() < .5 ? 5 : (i + 1 + Math.floor(Math.random() * 4)) % 5; // souvent par le chef
   g.a = AGENTS[i].bureau.clone().add(V(0, 2.5, 0)); g.b = AGENTS[j].bureau.clone().add(V(0, 2.5, 0));
   g.d = g.a.distanceTo(g.b); g.p = 0; g.visible = true;
   g.trace.forEach(m => m.material.color.set(AGENTS[i].couleur));
@@ -444,8 +456,8 @@ const tags = AGENTS.map((ag, i) => {
   b.onclick = () => choisir(i); $('tags').append(b); return b;
 });
 function viser(ag) {
-  const p = reunion ? V(0, 1, 0) : V(ag.x, 3.2, ag.z);
-  const z = reunion ? hauteur / 18 : hauteur / 19;
+  const p = reunion ? V(0, 1, 0) : V(ag.x, ag.taille ? 5.5 : 3.2, ag.z);
+  const z = reunion ? hauteur / 18 : hauteur / (ag.taille ? (innerWidth <= 640 ? 32 : 27) : 19);
   if (innerWidth <= 640) p.y -= hauteur / z * .1; // laisse la place à la fiche
   but = { p, z };
 }
@@ -461,6 +473,7 @@ function choisir(i) {
   $('entrer').hidden = !a; $('state').textContent = a ? `Ses outils : ${a.outils.map(o => o.nom).join(' et ')}.` : 'En place, pas encore connecté à une IA.';
   viser(ag);
 }
+window.Village = { choisir: n => choisir(AGENTS.findIndex(a => a.nom === n)) };
 $('close').onclick = $('home').onclick = () => choisir(-1);
 addEventListener('keydown', e => e.key === 'Escape' && choisi >= 0 && choisir(-1));
 $('meet').onclick = () => {
@@ -494,7 +507,7 @@ function image() {
     const k = max(0, min(1, ag.k * 1.4 - i * .1)), e = k * k * (3 - 2 * k), vol = k > 0 && k < 1;
     ag.e = e; arc(ag.bureau, ag.table, e, 4, r.g.position);
     r.g.rotation.y = PI / 4 + (Math.atan2(sin(ag.versTable - PI / 4), cos(ag.versTable - PI / 4))) * e + (vol ? sin(k * PI) * .6 : 0);
-    r.g.scale.setScalar(1.15 + .2 * e);
+    r.g.scale.setScalar((ag.taille ? 1.5 : 1.15) + (ag.taille ? 0 : .2) * e);
     r.body.position.y = vol ? 0 : abs(sin(T * 2 + i)) * .07;
     r.head.rotation.set(vol ? -.15 : -.1 + sin(T * 1.1 + i) * .06, sin(T * .7 + i * 2) * .25, 0);
     const cligne = !calm && (T + i * .9) % 3.7 < .13; r.eyes.forEach(o => o.scale.y = cligne ? .012 : .085);
