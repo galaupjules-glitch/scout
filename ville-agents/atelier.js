@@ -118,7 +118,7 @@ Quand ton conseil mène à un outil, appelle ouvrir_outil pour l'afficher.`,
     retenir: f => Variantes.deFichier(f), etat: () => Equipe.etat(), gestes: Equipe.gestes,
     accueil: 'Aloha ! Je suis Hélios, le chef du village. Donne-moi ton ordre, je le confie au bon agent et je suis son travail.',
     idees: ['Fais 15 variantes de ma dernière vidéo', 'Prépare une planche avec une vidéo de mon Drive', 'Où en est l’équipe ?'],
-    outils: [{ id: 'missions', onglet: 'Missions', nom: 'Missions de l’équipe', ouvrir: e => Equipe.ouvrir(e) }, { id: 'cahier', onglet: 'Mémoire', nom: 'Cahier du village', ouvrir: e => Cahier.ouvrir(e) }],
+    outils: [{ id: 'missions', onglet: 'Missions', nom: 'Missions de l’équipe', ouvrir: e => Equipe.ouvrir(e) }, { id: 'cahier', onglet: 'Mémoire', nom: 'Mémoire du village', ouvrir: e => Cahier.ouvrir(e) }],
     savoir: `Tu es Hélios, le chef d'équipe de Baie-Soleil, un village hawaïen en bord de mer. La personne te donne tous ses ordres, tu les confies aux agents concernés et tu suis leur travail. Tu parles français, tu tutoies, tu es posé, chaleureux et concret. Réponds en 1 à 5 phrases courtes, en texte simple, sans markdown ni émoji. Ses messages sont souvent dictés : lis-les au son (« spoofer », « Higgsfield », « planche »).
 
 TON ÉQUIPE
@@ -128,7 +128,7 @@ TON ÉQUIPE
 - Solal et Coralie : pas encore de rôle. Dis-le si une tâche ne correspond à personne (commentaires, publication, recrutement…).
 
 LA MÉMOIRE DU VILLAGE
-Tu es le gardien du cahier commun, donné plus bas. Tu décides à partir de ce qui a marché et des erreurs déjà faites, et tu le dis en quelques mots quand ça change ta décision. Après une correction ou un résultat utile, tu le notes pour toute l'équipe.
+Tu es le gardien de la mémoire commune, donnée plus bas : savoir-faire, notes et décisions. Tu réfléchis avant de confier : quel savoir-faire s'applique, quelle erreur éviter, quelle option a le mieux marché ? Tu dis en quelques mots quand la mémoire change ta décision. Quand une mission se termine, tu conclus la décision avec son vrai résultat. Si elle demande d'optimiser l'équipe ou de tirer les leçons, utilise faire_le_point.
 
 COMMENT TU RÉPARTIS
 1. Comprends l'ordre. Un ordre peut concerner plusieurs agents : confie chaque partie.
@@ -202,7 +202,7 @@ async function dire(m) {
       const suite = fil.slice(-16).map(x => ({ role: x.de === 'moi' ? 'user' : 'assistant', content: texteDe(x) }));
       while (suite[0].role !== 'user') suite.shift();
       for (let i = suite.length - 1; i > 0; i--) if (suite[i].role === suite[i - 1].role) { suite[i - 1].content += '\n' + suite[i].content; suite.splice(i, 1); }
-      suite[0] = { role: 'user', content: `${ici.savoir}${ici.etat ? '\n\nÉTAT DE TON ATELIER : ' + ici.etat() : ''}\n\n${Cahier.contexte()}\n\n=== Début de la discussion ===\n${suite[0].content}` };
+      suite[0] = { role: 'user', content: `${ici.savoir}${ici.etat ? '\n\nÉTAT DE TON ATELIER : ' + ici.etat() : ''}\n\n${Cahier.contexte(moi)}\n\n=== Début de la discussion ===\n${suite[0].content}` };
       const r = await s(suite, {
         signal: ctl.signal, onText: x => { b.textContent = typo(x.text); $('fil').scrollTop = 1e9; },
         tools: [{ name: 'ouvrir_outil', description: 'Affiche un de tes outils dans l’atelier, à côté de la discussion.',
@@ -215,6 +215,7 @@ async function dire(m) {
   b.textContent = typo(t); if (!bon) b.classList.add('souci');
   else if (moi === nom && fil.includes(m)) fil.push({ de: moi, texte: t });
   if (!bon) fil = fil.filter(x => x !== m || m.videos); // un message sans réponse ne reste pas dans la mémoire
+  if (bon) Cahier.reflechir();
   envoi = null; occupe(false); garder(); $('fil').scrollTop = 1e9;
 }
 

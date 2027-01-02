@@ -101,7 +101,7 @@ Les noms et les rôles sont dans la liste `AGENTS`, tout en haut de `ville-agent
 - **Hélios**, le chef, dans la grande cabane : il reçoit l'ordre, le confie à l'agent concerné et suit les missions (`ville-agents/helios.js`).
 - **Solal, Coralie** : rôle à définir.
 
-## Le cahier du village et Obsidian (Baie-Soleil)
+## La mémoire du village (Baie-Soleil)
 
-`ville-agents/cahier.js` est la mémoire commune : ce qui marche, les erreurs à éviter, les méthodes. Tous les agents la lisent et y écrivent. Elle vit dans la base privée de la page (`lecons`).
-Dans l'app Claude du Mac, elle est aussi recopiée dans la note Obsidian `Baie-Soleil/Cahier du village`, par le serveur local `obsidian` que `ville-agents/relier-obsidian.sh` installe. La clé Obsidian reste sur le Mac : ne jamais l'écrire dans ce dépôt ni dans la page.
+`ville-agents/cahier.js` est la mémoire commune, dans la base privée de la page (`lecons`) : notes, décisions avec leur résultat, et savoir-faire étape par étape avec leurs versions. Chaque agent la relit avant de répondre et y écrit. Hélios fait le point (bouton, ou tout seul après 6 nouveautés, au plus toutes les 6 heures) : il transforme les notes en savoir-faire. Une note reprise est rangée, jamais effacée.
+Aucune clé ni mot de passe dans la mémoire.
