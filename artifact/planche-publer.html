@@ -120,6 +120,8 @@ details.panel[open]>summary{border-bottom:1px solid var(--line)}
 .acct .nm{font-weight:600}
 .acct .tag{display:inline-block;margin-top:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--sunk);color:var(--muted)}
 .acct .tag.use{background:var(--fg);color:var(--bg)}
+.acct .hdl{margin-top:6px;width:100%;font-size:13px;padding:4px 8px}
+.acct a{font-size:12px}
 .ni svg{width:15px;height:15px;display:block}
 .net-pick{display:flex;gap:8px;flex-wrap:wrap}
 .net-pick button{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px}
@@ -511,14 +513,23 @@ function renderAccounts(){
   const card=a=>{const x=/twitter|^x\b/i.test(a.provider||a.channel||"");const ig=/instagram/i.test(a.provider||a.channel||"");
     const used=(ig&&a.id===st.accountId)||(x&&a.id===st.xAccountId);
     const net=ig?"Instagram":x?"X (Twitter)":(a.channel||a.provider||"");
+    const h=(st.handles||{})[a.id]||"";const xid=x&&(/twitter\/(\d+)/.exec(a.avatar||"")||/x\.com\/(\d+)\//.exec(lastUrl(false)));
+    const link=xid?"https://x.com/i/user/"+xid[1]:ig?lastIgUrl():"";
     return `<div class="acct"><span class="av">${a.avatar?`<img src="${esc(a.avatar)}" alt="" onerror="this.remove()">`:""}${a.avatar?"":esc(initials(a.name))}${ig?IG:x?XI:""}</span>
-      <div><div class="nm">${esc(a.name)}</div><div class="muted" style="font-size:13px">${esc(net)}${a.workspace?" · espace "+esc(a.workspace):""}</div>
+      <div style="flex:1;min-width:0"><div class="nm">${h?"@"+esc(h):esc(a.name)}</div><div class="muted" style="font-size:13px">${esc(net)}${h?" · nom Publer : "+esc(a.name):""}${a.workspace?" · espace "+esc(a.workspace):""}</div>
+      ${link?`<a href="${esc(link)}" target="_blank" rel="noopener">${xid?"Ouvrir le profil X ↗":"Voir le dernier Reel de ce compte ↗"}</a><br>`:""}
+      <input class="hdl" data-hid="${esc(a.id)}" value="${esc(h)}" placeholder="Pseudo du compte (ex. @monpseudo)" aria-label="Pseudo de ${esc(a.name)} sur ${esc(net)}">
       <span class="tag${used?" use":""}">${used?"Utilisé par la planche":ig||x?"Connecté, pas utilisé":"Connecté (réseau non géré par la planche)"}</span></div></div>`};
   $("#accts").innerHTML=`<div class="accts-head"><h2 id="accts-title">Comptes connectés à Publer${list.length?` · ${list.length}`:""}</h2><button id="accts-refresh">↻ Actualiser</button></div>
     ${acctErr?`<div class="banner err">${esc(acctErr)}</div>`:!mcp?`<div class="muted">Ouvre la page dans claude.ai pour voir les comptes.</div>`:ACCOUNTS===null?`<div class="muted">Chargement des comptes…</div>`:list.length?`<div class="acct-list">${list.map(card).join("")}</div>`:`<div class="muted">Aucun compte connecté dans Publer.</div>`}
-    <span class="muted" style="font-size:12px">Liste lue en direct dans Publer. Pour ajouter, retirer ou reconnecter un compte, passe par Publer (Comptes), puis clique « Actualiser ». Le compte utilisé se change dans les réglages.</span>`;
+    <span class="muted" style="font-size:12px">Publer ne fournit pas le pseudo des comptes, seulement leur nom affiché : écris-le une fois dans la case, il reste enregistré. Liste lue en direct dans Publer. Pour ajouter, retirer ou reconnecter un compte, passe par Publer (Comptes), puis clique « Actualiser ». Le compte utilisé se change dans les réglages.</span>`;
   $("#accts-refresh").onclick=()=>{ACCOUNTS=null;acctErr="";renderAccounts();loadAccounts()};
+  document.querySelectorAll("#accts .hdl").forEach(i=>i.onchange=()=>{st.handles=st.handles||{};const v=i.value.trim().replace(/^@+/,"");
+    if(v)st.handles[i.dataset.hid]=v;else delete st.handles[i.dataset.hid];save();renderAccounts()});
 }
+/* Publer ne donne pas le pseudo : lien vers le Reel Instagram le plus récent vu à la synchro pour reconnaître le compte */
+function lastUrl(ig){let best=null;Object.values(PUB).forEach(w=>(w.posts||[]).forEach(p=>{if(!!p.ig===ig&&p.url&&(!best||p.date+p.time>best.date+best.time))best=p}));return best?best.url:""}
+function lastIgUrl(){return lastUrl(true)}
 
 /* ---------- calendrier : actions ---------- */
 $("#board").addEventListener("click",e=>{
