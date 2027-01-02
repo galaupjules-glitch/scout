@@ -1,5 +1,5 @@
 // Baie-Soleil : une île, cinq cabanes hawaïennes, cinq agents.
-// Pour donner un rôle à un agent, remplis simplement son champ `role`.
+// Pour donner un rôle à un agent, remplis son champ `role` ; ses outils et son savoir sont dans atelier.js.
 const AGENTS = [
   { nom: 'Solal', cabane: 'Cabane Mimosa', role: '', couleur: '#ffc933', x: -22, z: 9.5, style: 'mimosa',
     perso: { peau: '#c98a5c', cheveux: '#2a1c17', coupe: 'court', tenue: 'chemise', coiffe: 'paille', lei: ['#ffffff', '#ff6f61'] } },
@@ -9,7 +9,7 @@ const AGENTS = [
     perso: { peau: '#bd7c50', cheveux: '#241713', coupe: 'long', tenue: 'pareo', coiffe: 'couronne', lei: ['#ffffff', '#ff8fb0'] } },
   { nom: 'Marina', cabane: 'Cabane du Port', role: '', couleur: '#ff7a3d', x: 9.8, z: -9.8, style: 'port',
     perso: { peau: '#d0935f', cheveux: '#33201a', coupe: 'chignon', tenue: 'pareo', coiffe: 'tiare', lei: ['#ffd84a', '#ffffff'] } },
-  { nom: 'Zéphyr', cabane: 'Cabane des Alizés', role: '', couleur: '#25bfa3', x: 9.5, z: -22.5, style: 'alizes',
+  { nom: 'Zéphyr', cabane: 'Cabane des Alizés', role: 'Interface et amélioration des vidéos', couleur: '#25bfa3', x: 9.5, z: -22.5, style: 'alizes',
     perso: { peau: '#ab6c40', cheveux: '#1f1512', coupe: 'court', barbe: true, tenue: 'chemise', coiffe: 'feuilles', lei: ['#4a2a18', '#7a4a22'] } },
 ];
 
@@ -457,6 +457,8 @@ function choisir(i) {
   if (i < 0) return vueVille();
   $('name').textContent = ag.nom; $('place').textContent = ag.cabane; $('role').textContent = ag.role || 'Rôle à définir';
   $('card').style.setProperty('--c', ag.couleur);
+  const a = typeof ATELIERS === 'object' && ATELIERS[ag.nom];
+  $('entrer').hidden = !a; $('state').textContent = a ? `Ses outils : ${a.outils.map(o => o.nom).join(' et ')}.` : 'En place, pas encore connecté à une IA.';
   viser(ag);
 }
 $('close').onclick = $('home').onclick = () => choisir(-1);
@@ -478,6 +480,7 @@ toile.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e
 /* ---------- Boucle ---------- */
 const horloge = new THREE.Clock(); let T = 0;
 function image() {
+  if (document.body.classList.contains('atelier')) return setTimeout(image, 200); // la 3D se repose pendant le travail
   const dt = min(horloge.getDelta(), .05); if (!calm) T += dt;
   seaU.t.value = T;
   autos.forEach((a, i) => { const u = (T * .016 + i / autos.length + .03) % 1; boucle.getPointAt(u, a.position); boucle.getTangentAt(u, tmp); a.rotation.y = Math.atan2(tmp.x, tmp.z); });

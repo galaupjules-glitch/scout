@@ -94,4 +94,6 @@ Ligne de commande : `python3 upscaler.py ma_video.mp4` (analyse + conseil), `--g
 
 Village 3D de bord de mer avec cinq cabanes hawaïennes, un agent (un habitant de l'île) par cabane. Ouvre `ville-agents/index.html` dans un navigateur (marche sans internet, rien à installer).
 
-Les noms et les rôles sont dans la liste `AGENTS`, tout en haut de `ville-agents/ville.js`. Pour l'instant les agents sont des personnages : ils ne sont pas encore reliés à une IA.
+Les noms et les rôles sont dans la liste `AGENTS`, tout en haut de `ville-agents/ville.js`. 
+- **Zéphyr** : interface et amélioration des vidéos. Son atelier réunit une discussion avec Claude, l'Upscaler et Vexa (la discussion et les outils intégrés marchent sur claude.ai ; en local, il donne seulement son verdict sur une vidéo). Son savoir et ses outils sont dans `ville-agents/atelier.js`.
+- **Solal, Coralie, Océane, Marina** : rôle à définir.
